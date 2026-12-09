@@ -1,7 +1,13 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { ArrowUpRight, Egg, Plus, Skull, Trash2 } from 'lucide-react';
 import type { Lang, TranslationKey } from '../i18n/translations.ts';
-import { formatDateShort, todayISO, weeksElapsed } from '../lib/farmCalculations.ts';
+import {
+  addDaysISO,
+  daysElapsed,
+  formatDateShort,
+  todayISO,
+  weeksElapsed,
+} from '../lib/farmCalculations.ts';
 import type {
   AcquisitionType,
   BirdSpecies,
@@ -48,11 +54,27 @@ export function FlocksView({
   const [breedLabel, setBreedLabel] = useState('');
   const [stage, setStage] = useState<FlockStage>('mother_flock');
   const [birdCount, setBirdCount] = useState('25');
-  const [acquisitionType, setAcquisitionType] = useState<AcquisitionType>('purchased');
+  const [ageDays, setAgeDays] = useState('0');
   const [startDate, setStartDate] = useState(todayISO());
+  const [acquisitionType, setAcquisitionType] = useState<AcquisitionType>('purchased');
   const [vaccineNotes, setVaccineNotes] = useState('');
   const [flockError, setFlockError] = useState('');
   const [submitting, setSubmitting] = useState(false);
+
+  // Refresh daily age display automatically when date rolls over or app returns to foreground
+  const [todayTick, setTodayTick] = useState(() => todayISO());
+  useEffect(() => {
+    const syncDate = () => {
+      const current = todayISO();
+      setTodayTick((prev) => (prev === current ? prev : current));
+    };
+    const intervalId = window.setInterval(syncDate, 60_000);
+    document.addEventListener('visibilitychange', syncDate);
+    return () => {
+      window.clearInterval(intervalId);
+      document.removeEventListener('visibilitychange', syncDate);
+    };
+  }, []);
 
   // Daily Egg Log Form State
   const activeFlocks = useMemo(
@@ -71,6 +93,8 @@ export function FlocksView({
   const [editingFlock, setEditingFlock] = useState<Flock | null>(null);
   const [editName, setEditName] = useState('');
   const [editBirdCount, setEditBirdCount] = useState('0');
+  const [editAgeDays, setEditAgeDays] = useState('0');
+  const [editStartDate, setEditStartDate] = useState(todayISO());
   const [editStage, setEditStage] = useState<FlockStage>('mother_flock');
   const [editStatus, setEditStatus] = useState<'active' | 'sold_out'>('active');
   const [mortCount, setMortCount] = useState('0');
@@ -120,10 +144,27 @@ export function FlocksView({
     setEditingFlock(flock);
     setEditName(flock.name);
     setEditBirdCount(String(flock.femaleCount + flock.maleCount));
+    setEditStartDate(flock.startDate);
+    setEditAgeDays(String(daysElapsed(flock.startDate)));
     setEditStage(flock.stage);
     setEditStatus(flock.status);
     setMortCount('0');
     setEditVaccine(flock.vaccineNotes);
+  }
+
+  function handleAgeDaysChange(val: string) {
+    setAgeDays(val);
+    if (val.trim() !== '') {
+      const days = Math.max(0, Math.floor(Number(val) || 0));
+      setStartDate(addDaysISO(todayISO(), -days));
+    }
+  }
+
+  function handleStartDateChange(val: string) {
+    setStartDate(val);
+    if (val) {
+      setAgeDays(String(daysElapsed(val)));
+    }
   }
 
   async function handleCreateFlock(e: React.FormEvent) {
@@ -139,6 +180,8 @@ export function FlocksView({
       return;
     }
 
+    const effectiveStartDate = startDate || todayISO();
+
     setSubmitting(true);
     try {
       await onCreateFlock({
@@ -149,11 +192,13 @@ export function FlocksView({
         femaleCount: totalCount,
         maleCount: 0,
         acquisitionType,
-        startDate,
+        startDate: effectiveStartDate,
         vaccineNotes: vaccineNotes.trim(),
       });
       setName('');
       setBreedLabel('');
+      setAgeDays('0');
+      setStartDate(todayISO());
       setVaccineNotes('');
       onOpenAddFlockChange(false);
     } catch (err) {
@@ -215,6 +260,7 @@ export function FlocksView({
         status: editStatus,
         femaleCount: nextCount,
         maleCount: 0,
+        startDate: editStartDate || editingFlock.startDate,
         mortalityCount: editingFlock.mortalityCount + Math.min(updatedTotal, lost),
         vaccineNotes: editVaccine.trim(),
       });
@@ -294,6 +340,8 @@ export function FlocksView({
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           {filteredFlocks.map((flock) => {
             const totalAlive = flock.femaleCount + flock.maleCount;
+            void todayTick;
+            const ageDays = daysElapsed(flock.startDate);
             const ageWks = weeksElapsed(flock.startDate);
             const flockEggsTotal = data.eggLogs
               .filter((l) => l.flockId === flock.id)
@@ -326,8 +374,9 @@ export function FlocksView({
                         {getStageText(flock.stage)}
                       </span>
                       <span aria-hidden="true">·</span>
-                      <span className="font-mono tabular-nums">
-                        {ageWks} {t('ageWeeks')}
+                      <span className="font-mono tabular-nums font-medium text-slate-700">
+                        {ageDays} {t('ageDays')}
+                        {ageWks > 0 ? ` (${ageWks} ${t('ageWeeks')})` : ''}
                       </span>
                     </div>
                   </div>
@@ -342,11 +391,17 @@ export function FlocksView({
                 </div>
 
                 {/* Stats Row */}
-                <div className="grid grid-cols-3 gap-2 pt-3 border-t border-slate-100 text-xs">
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-3 border-t border-slate-100 text-xs">
                   <div>
                     <div className="text-slate-500">{lang === 'bn' ? 'মোট সংখ্যা' : 'Total Birds'}</div>
                     <div className="mt-0.5 font-mono tabular-nums text-base font-semibold text-slate-900">
                       {totalAlive}
+                    </div>
+                  </div>
+                  <div>
+                    <div className="text-slate-500">{t('flockAgeLabel')}</div>
+                    <div className="mt-0.5 font-mono tabular-nums text-base font-semibold text-emerald-700">
+                      {ageDays} <span className="text-xs font-medium text-slate-500">{t('ageDays')}</span>
                     </div>
                   </div>
                   <div>
@@ -586,7 +641,7 @@ export function FlocksView({
             </div>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <div>
               <label className="block text-xs font-medium text-slate-700 mb-1">
                 {lang === 'bn' ? 'মুরগির / পাখির সংখ্যা' : 'Bird Count'}
@@ -601,15 +656,29 @@ export function FlocksView({
               />
             </div>
             <div>
+              <label className="block text-xs font-medium text-slate-700 mb-1">
+                {t('ageDaysInputLabel')}
+              </label>
+              <input
+                type="number"
+                min={0}
+                placeholder="0"
+                value={ageDays}
+                onChange={(e) => handleAgeDaysChange(e.target.value)}
+                className="w-full h-11 px-3 border border-slate-300 rounded-lg text-sm font-mono tabular-nums focus:outline-none focus:ring-2 focus:ring-emerald-600"
+              />
+            </div>
+            <div>
               <label className="block text-xs font-medium text-slate-700 mb-1">{t('date')}</label>
               <input
                 type="date"
                 value={startDate}
-                onChange={(e) => setStartDate(e.target.value)}
+                onChange={(e) => handleStartDateChange(e.target.value)}
                 className="w-full h-11 px-3 border border-slate-300 rounded-lg text-sm font-mono focus:outline-none focus:ring-2 focus:ring-emerald-600"
               />
             </div>
           </div>
+          <p className="text-[11px] text-slate-500 -mt-2">{t('ageDaysHelper')}</p>
 
           <div>
             <label className="block text-xs font-medium text-slate-700 mb-1">
@@ -813,7 +882,7 @@ export function FlocksView({
               </div>
             </div>
 
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
               <div>
                 <label className="block text-xs font-medium text-slate-700 mb-1">
                   {lang === 'bn' ? 'বর্তমান সংখ্যা' : 'Current Count'}
@@ -823,6 +892,25 @@ export function FlocksView({
                   min={0}
                   value={editBirdCount}
                   onChange={(e) => setEditBirdCount(e.target.value)}
+                  className="w-full h-11 px-3 border border-slate-300 rounded-lg text-sm font-mono tabular-nums focus:outline-none focus:ring-2 focus:ring-emerald-600"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-medium text-slate-700 mb-1">
+                  {t('ageDaysInputLabel')}
+                </label>
+                <input
+                  type="number"
+                  min={0}
+                  value={editAgeDays}
+                  onChange={(e) => {
+                    const val = e.target.value;
+                    setEditAgeDays(val);
+                    if (val.trim() !== '') {
+                      const days = Math.max(0, Math.floor(Number(val) || 0));
+                      setEditStartDate(addDaysISO(todayISO(), -days));
+                    }
+                  }}
                   className="w-full h-11 px-3 border border-slate-300 rounded-lg text-sm font-mono tabular-nums focus:outline-none focus:ring-2 focus:ring-emerald-600"
                 />
               </div>

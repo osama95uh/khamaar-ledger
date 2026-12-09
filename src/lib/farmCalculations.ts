@@ -1,4 +1,4 @@
-import type { ChickSale, Expense, IncubatorBatch } from '../types/farm.ts';
+import type { ChickSale, Expense, Flock, IncubatorBatch } from '../types/farm.ts';
 
 export function todayISO(): string {
   const now = new Date();
@@ -207,6 +207,73 @@ export function buildBatchPnL(
       dueSales: Math.round(dueSales),
       netProfit: Math.round(netProfit),
       costPerHatchedChick,
+    };
+  });
+}
+
+export interface FlockPnLRow {
+  flock: Flock;
+  feedCost: number;
+  birdPurchaseCost: number;
+  medicineCost: number;
+  otherCost: number;
+  totalCost: number;
+  soldQuantity: number;
+  totalSales: number;
+  collectedSales: number;
+  dueSales: number;
+  netProfit: number;
+  aliveBirds: number;
+  costPerBird: number | null;
+}
+
+export function buildFlockPnL(
+  flocks: Flock[],
+  sales: ChickSale[],
+  expenses: Expense[]
+): FlockPnLRow[] {
+  return flocks.map((flock) => {
+    const flockExpenses = expenses.filter((e) => e.flockId === flock.id);
+    let feedCost = 0;
+    let birdPurchaseCost = 0;
+    let medicineCost = 0;
+    let otherCost = 0;
+
+    for (const exp of flockExpenses) {
+      if (exp.category === 'feed') feedCost += exp.amount;
+      else if (exp.category === 'bird_purchase') birdPurchaseCost += exp.amount;
+      else if (exp.category === 'medicine') medicineCost += exp.amount;
+      else otherCost += exp.amount;
+    }
+
+    const totalCost =
+      Math.round((feedCost + birdPurchaseCost + medicineCost + otherCost) * 100) / 100;
+
+    const flockSales = sales.filter((s) => s.flockId === flock.id);
+    const soldQuantity = flockSales.reduce((sum, s) => sum + s.quantity, 0);
+    const totalSales = Math.round(flockSales.reduce((sum, s) => sum + s.totalAmount, 0) * 100) / 100;
+    const collectedSales =
+      Math.round(flockSales.reduce((sum, s) => sum + s.paidAmount, 0) * 100) / 100;
+    const dueSales = Math.max(0, Math.round((totalSales - collectedSales) * 100) / 100);
+    const netProfit = Math.round((totalSales - totalCost) * 100) / 100;
+    const aliveBirds = flock.femaleCount + flock.maleCount;
+    const costPerBird =
+      aliveBirds > 0 ? Math.round((totalCost / aliveBirds) * 100) / 100 : null;
+
+    return {
+      flock,
+      feedCost: Math.round(feedCost),
+      birdPurchaseCost: Math.round(birdPurchaseCost),
+      medicineCost: Math.round(medicineCost),
+      otherCost: Math.round(otherCost),
+      totalCost: Math.round(totalCost),
+      soldQuantity,
+      totalSales: Math.round(totalSales),
+      collectedSales: Math.round(collectedSales),
+      dueSales: Math.round(dueSales),
+      netProfit: Math.round(netProfit),
+      aliveBirds,
+      costPerBird,
     };
   });
 }

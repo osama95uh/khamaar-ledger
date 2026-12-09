@@ -1,7 +1,14 @@
 import React, { useMemo, useState } from 'react';
 import { Database, Download, Plus, RotateCcw, Trash2 } from 'lucide-react';
 import type { Lang, TranslationKey } from '../i18n/translations.ts';
-import { buildBatchPnL, buildMonthlyPnL, formatDateShort, formatTaka, todayISO } from '../lib/farmCalculations.ts';
+import {
+  buildFlockPnL,
+  buildMonthlyPnL,
+  daysElapsed,
+  formatDateShort,
+  formatTaka,
+  todayISO,
+} from '../lib/farmCalculations.ts';
 import type { ExpenseCategory, FarmStateSnapshot } from '../types/farm.ts';
 import { Modal } from './Modal.tsx';
 
@@ -40,6 +47,7 @@ export function AccountsView({
   const [category, setCategory] = useState<ExpenseCategory>('feed');
   const [amount, setAmount] = useState('');
   const [expenseDate, setExpenseDate] = useState(todayISO());
+  const [flockId, setFlockId] = useState('');
   const [batchId, setBatchId] = useState('');
   const [description, setDescription] = useState('');
   const [expError, setExpError] = useState('');
@@ -66,9 +74,9 @@ export function AccountsView({
 
   const maxCatAmt = Math.max(1, ...categoryTotals.map((c) => c.amount));
   const monthlyPnL = buildMonthlyPnL(data.sales, data.expenses);
-  const batchPnL = useMemo(
-    () => buildBatchPnL(data.batches, data.sales, data.expenses),
-    [data.batches, data.sales, data.expenses]
+  const flockPnL = useMemo(
+    () => buildFlockPnL(data.flocks, data.sales, data.expenses),
+    [data.flocks, data.sales, data.expenses]
   );
 
   function getCategoryLabel(cat: ExpenseCategory) {
@@ -80,8 +88,9 @@ export function AccountsView({
     return t('catOther');
   }
 
-  function openExpenseForBatch(targetBatchId?: number) {
-    setBatchId(targetBatchId ? String(targetBatchId) : '');
+  function openExpenseForFlock(targetFlockId?: number) {
+    setFlockId(targetFlockId ? String(targetFlockId) : '');
+    setBatchId('');
     setExpenseDate(todayISO());
     setExpError('');
     onOpenCreateChange(true);
@@ -102,10 +111,12 @@ export function AccountsView({
         category,
         amount: amt,
         expenseDate,
+        flockId: flockId ? Number(flockId) : null,
         batchId: batchId ? Number(batchId) : null,
         description: description.trim(),
       });
       setAmount('');
+      setFlockId('');
       setBatchId('');
       setDescription('');
       onOpenCreateChange(false);
@@ -126,7 +137,7 @@ export function AccountsView({
         </div>
         <button
           type="button"
-          onClick={() => openExpenseForBatch()}
+          onClick={() => openExpenseForFlock()}
           className="min-h-[44px] px-4 py-2 text-sm font-medium text-white bg-emerald-700 hover:bg-emerald-800 rounded-lg transition-colors inline-flex items-center justify-center gap-2 whitespace-nowrap shrink-0"
         >
           <Plus className="w-4 h-4" />
@@ -231,16 +242,24 @@ export function AccountsView({
         </div>
       </div>
 
-      {/* Batch-Wise Profit & Loss Report */}
+      {/* Flock-Wise Profit & Loss Report */}
       <div className="bg-white border border-slate-200 rounded-xl overflow-hidden">
         <div className="px-5 py-4 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
           <div>
-            <h2 className="text-base font-semibold text-slate-900">{t('batchPnLTitle')}</h2>
-            <p className="text-xs text-slate-500 mt-0.5">{t('batchPnLSubtitle')}</p>
+            <h2 className="text-base font-semibold text-slate-900">{t('flockPnLTitle')}</h2>
+            <p className="text-xs text-slate-500 mt-0.5">{t('flockPnLSubtitle')}</p>
           </div>
+          <button
+            type="button"
+            onClick={() => openExpenseForFlock(data.flocks[0]?.id)}
+            className="self-start sm:self-auto text-xs font-medium text-emerald-700 hover:text-emerald-800 inline-flex items-center gap-1 whitespace-nowrap"
+          >
+            <Plus className="w-3.5 h-3.5" />
+            {t('addExpenseBtn')}
+          </button>
         </div>
 
-        {batchPnL.length === 0 ? (
+        {flockPnL.length === 0 ? (
           <div className="p-8 text-center text-sm text-slate-500">{t('noDataYet')}</div>
         ) : (
           <>
@@ -249,138 +268,141 @@ export function AccountsView({
               <table className="w-full text-left border-collapse text-sm">
                 <thead>
                   <tr className="border-b border-slate-200 bg-slate-50/70 text-xs font-medium text-slate-500">
-                    <th className="py-3 px-4">{t('batchCode')}</th>
-                    <th className="py-3 px-3 text-right">{t('eggCost')}</th>
+                    <th className="py-3 px-4">{t('flockName')}</th>
                     <th className="py-3 px-3 text-right">{t('feedCost')}</th>
-                    <th className="py-3 px-3 text-right">{t('electricityCost')}</th>
+                    <th className="py-3 px-3 text-right">{t('birdPurchaseCost')}</th>
+                    <th className="py-3 px-3 text-right">{t('medicineCost')}</th>
                     <th className="py-3 px-3 text-right">{t('otherCost')}</th>
                     <th className="py-3 px-3 text-right">{t('totalBatchCost')}</th>
-                    <th className="py-3 px-3 text-right">{t('batchSalesLabel')}</th>
+                    <th className="py-3 px-3 text-right">{t('flockSalesLabel')}</th>
                     <th className="py-3 px-3 text-right">{t('netLabel')}</th>
                     <th className="py-3 px-4 text-right">{t('actions')}</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100">
-                  {batchPnL.map((row) => (
-                    <tr key={row.batch.id} className="hover:bg-slate-50/70">
-                      <td className="py-3 px-4">
-                        <div className="font-semibold text-slate-900">{row.batch.batchCode}</div>
-                        <div className="text-xs text-slate-500 font-mono tabular-nums">
-                          {row.batch.eggsSet} {t('eggsUnit')}
-                          {row.batch.hatchedChicks > 0
-                            ? ` · ${row.batch.hatchedChicks} ${t('chicksUnit')}`
-                            : ''}
-                          {row.costPerHatchedChick !== null && row.totalCost > 0
-                            ? ` · ${t('costPerChick')}: ${formatTaka(row.costPerHatchedChick)}`
-                            : ''}
-                        </div>
-                      </td>
-                      <td className="py-3 px-3 text-right font-mono tabular-nums text-slate-700">
-                        {formatTaka(row.eggCost)}
-                      </td>
-                      <td className="py-3 px-3 text-right font-mono tabular-nums text-slate-700">
-                        {formatTaka(row.feedCost)}
-                      </td>
-                      <td className="py-3 px-3 text-right font-mono tabular-nums text-slate-700">
-                        {formatTaka(row.electricityCost)}
-                      </td>
-                      <td className="py-3 px-3 text-right font-mono tabular-nums text-slate-700">
-                        {formatTaka(row.otherCost)}
-                      </td>
-                      <td className="py-3 px-3 text-right font-mono tabular-nums font-semibold text-slate-900">
-                        {formatTaka(row.totalCost)}
-                      </td>
-                      <td className="py-3 px-3 text-right font-mono tabular-nums">
-                        <div className="font-semibold text-slate-900">{formatTaka(row.totalSales)}</div>
-                        {row.chicksSold > 0 && (
-                          <div className="text-xs text-slate-500">
-                            {row.chicksSold} {t('chicksUnit')}
+                  {flockPnL.map((row) => {
+                    const ageDays = daysElapsed(row.flock.startDate);
+                    return (
+                      <tr key={row.flock.id} className="hover:bg-slate-50/70">
+                        <td className="py-3 px-4">
+                          <div className="font-semibold text-slate-900">{row.flock.name}</div>
+                          <div className="text-xs text-slate-500 font-mono tabular-nums">
+                            {row.aliveBirds} {t('birdsUnit')} · {ageDays} {t('ageDays')}
+                            {row.costPerBird !== null && row.totalCost > 0
+                              ? ` · ${t('costPerBird')}: ${formatTaka(row.costPerBird)}`
+                              : ''}
                           </div>
-                        )}
-                      </td>
-                      <td
-                        className={`py-3 px-3 text-right font-mono tabular-nums font-semibold ${
-                          row.netProfit >= 0 ? 'text-emerald-700' : 'text-red-600'
-                        }`}
-                      >
-                        {row.netProfit > 0 ? `+${formatTaka(row.netProfit)}` : formatTaka(row.netProfit)}
-                      </td>
-                      <td className="py-3 px-4 text-right">
-                        <button
-                          type="button"
-                          onClick={() => openExpenseForBatch(row.batch.id)}
-                          className="px-2.5 py-1.5 text-xs font-medium text-emerald-800 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 rounded-md whitespace-nowrap"
+                        </td>
+                        <td className="py-3 px-3 text-right font-mono tabular-nums text-slate-700">
+                          {formatTaka(row.feedCost)}
+                        </td>
+                        <td className="py-3 px-3 text-right font-mono tabular-nums text-slate-700">
+                          {formatTaka(row.birdPurchaseCost)}
+                        </td>
+                        <td className="py-3 px-3 text-right font-mono tabular-nums text-slate-700">
+                          {formatTaka(row.medicineCost)}
+                        </td>
+                        <td className="py-3 px-3 text-right font-mono tabular-nums text-slate-700">
+                          {formatTaka(row.otherCost)}
+                        </td>
+                        <td className="py-3 px-3 text-right font-mono tabular-nums font-semibold text-slate-900">
+                          {formatTaka(row.totalCost)}
+                        </td>
+                        <td className="py-3 px-3 text-right font-mono tabular-nums">
+                          <div className="font-semibold text-slate-900">{formatTaka(row.totalSales)}</div>
+                          {row.soldQuantity > 0 && (
+                            <div className="text-xs text-slate-500">
+                              {row.soldQuantity} {t('birdsUnit')}
+                            </div>
+                          )}
+                        </td>
+                        <td
+                          className={`py-3 px-3 text-right font-mono tabular-nums font-semibold ${
+                            row.netProfit >= 0 ? 'text-emerald-700' : 'text-red-600'
+                          }`}
                         >
-                          + {t('expenseLabel')}
-                        </button>
-                      </td>
-                    </tr>
-                  ))}
+                          {row.netProfit > 0 ? `+${formatTaka(row.netProfit)}` : formatTaka(row.netProfit)}
+                        </td>
+                        <td className="py-3 px-4 text-right">
+                          <button
+                            type="button"
+                            onClick={() => openExpenseForFlock(row.flock.id)}
+                            className="px-2.5 py-1.5 text-xs font-medium text-emerald-800 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 rounded-md whitespace-nowrap"
+                          >
+                            + {t('expenseLabel')}
+                          </button>
+                        </td>
+                      </tr>
+                    );
+                  })}
                 </tbody>
               </table>
             </div>
 
             {/* Mobile Card List */}
             <div className="md:hidden divide-y divide-slate-100">
-              {batchPnL.map((row) => (
-                <div key={row.batch.id} className="p-4 space-y-3">
-                  <div className="flex items-start justify-between gap-2">
-                    <div>
-                      <div className="text-sm font-semibold text-slate-900">{row.batch.batchCode}</div>
-                      <div className="text-xs text-slate-500 font-mono tabular-nums mt-0.5">
-                        {row.batch.eggsSet} {t('eggsUnit')}
-                        {row.batch.hatchedChicks > 0
-                          ? ` · ${row.batch.hatchedChicks} ${t('chicksUnit')}`
-                          : ''}
+              {flockPnL.map((row) => {
+                const ageDays = daysElapsed(row.flock.startDate);
+                return (
+                  <div key={row.flock.id} className="p-4 space-y-3">
+                    <div className="flex items-start justify-between gap-2">
+                      <div>
+                        <div className="text-sm font-semibold text-slate-900">{row.flock.name}</div>
+                        <div className="text-xs text-slate-500 font-mono tabular-nums mt-0.5">
+                          {row.aliveBirds} {t('birdsUnit')} · {ageDays} {t('ageDays')}
+                          {row.costPerBird !== null && row.totalCost > 0
+                            ? ` · ${t('costPerBird')}: ${formatTaka(row.costPerBird)}`
+                            : ''}
+                        </div>
+                      </div>
+                      <div
+                        className={`text-sm font-mono tabular-nums font-semibold ${
+                          row.netProfit >= 0 ? 'text-emerald-700' : 'text-red-600'
+                        }`}
+                      >
+                        {row.netProfit > 0 ? `+${formatTaka(row.netProfit)}` : formatTaka(row.netProfit)}
                       </div>
                     </div>
-                    <div
-                      className={`text-sm font-mono tabular-nums font-semibold ${
-                        row.netProfit >= 0 ? 'text-emerald-700' : 'text-red-600'
-                      }`}
+
+                    <div className="grid grid-cols-2 gap-x-4 gap-y-1.5 text-xs font-mono tabular-nums text-slate-600 pt-1">
+                      <div className="flex justify-between">
+                        <span>{t('feedCost')}:</span>
+                        <span className="text-slate-900">{formatTaka(row.feedCost)}</span>
+                      </div>
+                      <div className="flex justify-between">
+                        <span>{t('birdPurchaseCost')}:</span>
+                        <span className="text-slate-900">{formatTaka(row.birdPurchaseCost)}</span>
+                      </div>
+                      <div className="flex justify-between">
+                        <span>{t('medicineCost')}:</span>
+                        <span className="text-slate-900">{formatTaka(row.medicineCost)}</span>
+                      </div>
+                      <div className="flex justify-between">
+                        <span>{t('otherCost')}:</span>
+                        <span className="text-slate-900">{formatTaka(row.otherCost)}</span>
+                      </div>
+                    </div>
+
+                    <div className="flex items-center justify-between pt-2 border-t border-slate-100 text-xs font-mono tabular-nums">
+                      <span>
+                        {t('totalBatchCost')}: <strong className="text-slate-900">{formatTaka(row.totalCost)}</strong>
+                      </span>
+                      <span>
+                        {t('flockSalesLabel')}: <strong className="text-slate-900">{formatTaka(row.totalSales)}</strong>
+                      </span>
+                    </div>
+
+                    <button
+                      type="button"
+                      onClick={() => openExpenseForFlock(row.flock.id)}
+                      className="w-full min-h-[40px] px-3 py-1.5 text-xs font-medium text-emerald-800 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 rounded-lg inline-flex items-center justify-center gap-1"
                     >
-                      {row.netProfit > 0 ? `+${formatTaka(row.netProfit)}` : formatTaka(row.netProfit)}
-                    </div>
+                      <Plus className="w-3.5 h-3.5" />
+                      {t('addExpenseBtn')} ({row.flock.name})
+                    </button>
                   </div>
-
-                  <div className="grid grid-cols-2 gap-x-4 gap-y-1.5 text-xs font-mono tabular-nums text-slate-600 pt-1">
-                    <div className="flex justify-between">
-                      <span>{t('eggCost')}:</span>
-                      <span className="text-slate-900">{formatTaka(row.eggCost)}</span>
-                    </div>
-                    <div className="flex justify-between">
-                      <span>{t('feedCost')}:</span>
-                      <span className="text-slate-900">{formatTaka(row.feedCost)}</span>
-                    </div>
-                    <div className="flex justify-between">
-                      <span>{t('electricityCost')}:</span>
-                      <span className="text-slate-900">{formatTaka(row.electricityCost)}</span>
-                    </div>
-                    <div className="flex justify-between">
-                      <span>{t('otherCost')}:</span>
-                      <span className="text-slate-900">{formatTaka(row.otherCost)}</span>
-                    </div>
-                  </div>
-
-                  <div className="flex items-center justify-between pt-2 border-t border-slate-100 text-xs font-mono tabular-nums">
-                    <span>
-                      {t('totalBatchCost')}: <strong className="text-slate-900">{formatTaka(row.totalCost)}</strong>
-                    </span>
-                    <span>
-                      {t('batchSalesLabel')}: <strong className="text-slate-900">{formatTaka(row.totalSales)}</strong>
-                    </span>
-                  </div>
-
-                  <button
-                    type="button"
-                    onClick={() => openExpenseForBatch(row.batch.id)}
-                    className="w-full min-h-[40px] px-3 py-1.5 text-xs font-medium text-emerald-800 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 rounded-lg inline-flex items-center justify-center gap-1"
-                  >
-                    <Plus className="w-3.5 h-3.5" />
-                    {t('addExpenseBtn')} ({row.batch.batchCode})
-                  </button>
-                </div>
-              ))}
+                );
+              })}
             </div>
           </>
         )}
@@ -409,6 +431,9 @@ export function AccountsView({
                 </thead>
                 <tbody className="divide-y divide-slate-100">
                   {data.expenses.map((exp) => {
+                    const linkedFlock = exp.flockId
+                      ? data.flocks.find((f) => f.id === exp.flockId)
+                      : undefined;
                     const linkedBatch = exp.batchId
                       ? data.batches.find((b) => b.id === exp.batchId)
                       : undefined;
@@ -421,6 +446,11 @@ export function AccountsView({
                           <span className="font-medium text-slate-900">
                             {getCategoryLabel(exp.category)}
                           </span>
+                          {linkedFlock && (
+                            <span className="text-xs text-emerald-700 font-medium ml-2">
+                              · {linkedFlock.name}
+                            </span>
+                          )}
                           {linkedBatch && (
                             <span className="text-xs text-slate-500 font-mono ml-2">
                               · {linkedBatch.batchCode}
@@ -450,6 +480,9 @@ export function AccountsView({
 
             <div className="md:hidden divide-y divide-slate-100">
               {data.expenses.map((exp) => {
+                const linkedFlock = exp.flockId
+                  ? data.flocks.find((f) => f.id === exp.flockId)
+                  : undefined;
                 const linkedBatch = exp.batchId
                   ? data.batches.find((b) => b.id === exp.batchId)
                   : undefined;
@@ -458,6 +491,11 @@ export function AccountsView({
                     <div className="min-w-0">
                       <div className="text-sm font-medium text-slate-900">
                         {getCategoryLabel(exp.category)}
+                        {linkedFlock ? (
+                          <span className="text-xs text-emerald-700 font-medium ml-1.5">
+                            · {linkedFlock.name}
+                          </span>
+                        ) : null}
                         {linkedBatch ? (
                           <span className="text-xs text-slate-500 font-mono ml-1.5">
                             · {linkedBatch.batchCode}
@@ -577,6 +615,26 @@ export function AccountsView({
             </div>
             <div>
               <label className="block text-xs font-medium text-slate-700 mb-1">
+                {t('linkFlockExpense')}
+              </label>
+              <select
+                value={flockId}
+                onChange={(e) => setFlockId(e.target.value)}
+                className="w-full h-11 px-3 border border-slate-300 rounded-lg text-sm bg-white focus:outline-none focus:ring-2 focus:ring-emerald-600"
+              >
+                <option value="">{t('unassignedFlockWide')}</option>
+                {data.flocks.map((f) => (
+                  <option key={f.id} value={f.id}>
+                    {f.name} ({f.femaleCount + f.maleCount} {t('birdsUnit')})
+                  </option>
+                ))}
+              </select>
+            </div>
+          </div>
+
+          {data.batches.length > 0 && (
+            <div>
+              <label className="block text-xs font-medium text-slate-700 mb-1">
                 {t('linkBatchExpense')}
               </label>
               <select
@@ -592,7 +650,7 @@ export function AccountsView({
                 ))}
               </select>
             </div>
-          </div>
+          )}
 
           <div>
             <label className="block text-xs font-medium text-slate-700 mb-1">

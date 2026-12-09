@@ -33,6 +33,7 @@ export function SalesView({
   const [buyerName, setBuyerName] = useState('');
   const [buyerPhone, setBuyerPhone] = useState('');
   const [itemType, setItemType] = useState<SaleItemType>('day_old_chick');
+  const [flockId, setFlockId] = useState('');
   const [batchId, setBatchId] = useState('');
   const [quantity, setQuantity] = useState('25');
   const [unitPrice, setUnitPrice] = useState('55');
@@ -110,6 +111,7 @@ export function SalesView({
         buyerName: buyerName.trim(),
         buyerPhone: buyerPhone.trim(),
         itemType,
+        flockId: flockId ? Number(flockId) : null,
         batchId: batchId ? Number(batchId) : null,
         quantity: qty,
         unitPrice: price,
@@ -119,6 +121,8 @@ export function SalesView({
       });
       setBuyerName('');
       setBuyerPhone('');
+      setFlockId('');
+      setBatchId('');
       setPaidAmount('');
       setNotes('');
       onOpenCreateChange(false);
@@ -252,6 +256,9 @@ export function SalesView({
                 <tbody className="divide-y divide-slate-100">
                   {filteredSales.map((sale) => {
                     const due = Math.max(0, sale.totalAmount - sale.paidAmount);
+                    const linkedFlock = sale.flockId
+                      ? data.flocks.find((f) => f.id === sale.flockId)
+                      : undefined;
                     return (
                       <tr key={sale.id} className="hover:bg-slate-50/70">
                         <td className="py-3 px-4 font-mono tabular-nums text-slate-600">
@@ -263,7 +270,12 @@ export function SalesView({
                             <div className="text-xs text-slate-500 font-mono">{sale.buyerPhone}</div>
                           )}
                         </td>
-                        <td className="py-3 px-4 text-slate-700">{getItemLabel(sale.itemType)}</td>
+                        <td className="py-3 px-4 text-slate-700">
+                          <div>{getItemLabel(sale.itemType)}</div>
+                          {linkedFlock && (
+                            <div className="text-xs text-emerald-700 font-medium">{linkedFlock.name}</div>
+                          )}
+                        </td>
                         <td className="py-3 px-4 text-right font-mono tabular-nums text-slate-800">
                           {sale.quantity}
                         </td>
@@ -415,6 +427,26 @@ export function SalesView({
             </div>
             <div>
               <label className="block text-xs font-medium text-slate-700 mb-1">
+                {t('linkFlockOptional')}
+              </label>
+              <select
+                value={flockId}
+                onChange={(e) => setFlockId(e.target.value)}
+                className="w-full h-11 px-3 border border-slate-300 rounded-lg text-sm bg-white focus:outline-none focus:ring-2 focus:ring-emerald-600"
+              >
+                <option value="">--</option>
+                {data.flocks.map((f) => (
+                  <option key={f.id} value={f.id}>
+                    {f.name} ({f.femaleCount + f.maleCount} {t('birdsUnit')})
+                  </option>
+                ))}
+              </select>
+            </div>
+          </div>
+
+          {data.batches.length > 0 && (
+            <div>
+              <label className="block text-xs font-medium text-slate-700 mb-1">
                 {t('linkBatchOptional')}
               </label>
               <select
@@ -430,7 +462,7 @@ export function SalesView({
                 ))}
               </select>
             </div>
-          </div>
+          )}
 
           <div className="grid grid-cols-3 gap-3">
             <div>

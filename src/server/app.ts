@@ -297,6 +297,9 @@ app.patch('/api/flocks/:id', async (req, res) => {
       ? body.stage
       : String(existing.stage);
     const status = ['active', 'sold_out'].includes(body.status) ? body.status : String(existing.status);
+    const startDate = isValidDateStr(body.startDate)
+      ? body.startDate
+      : String(existing.start_date).slice(0, 10);
     const vaccineNotes =
       typeof body.vaccineNotes === 'string'
         ? body.vaccineNotes.trim().slice(0, 400)
@@ -318,9 +321,9 @@ app.patch('/api/flocks/:id', async (req, res) => {
 
     await db.run(
       `UPDATE flocks
-       SET name = ?, stage = ?, female_count = ?, male_count = ?, mortality_count = ?, vaccine_notes = ?, status = ?
+       SET name = ?, stage = ?, female_count = ?, male_count = ?, mortality_count = ?, start_date = ?, vaccine_notes = ?, status = ?
        WHERE id = ?`,
-      [name, stage, femaleCount, maleCount, mortalityCount, vaccineNotes, status, id]
+      [name, stage, femaleCount, maleCount, mortalityCount, startDate, vaccineNotes, status, id]
     );
 
     res.json(await getFarmStateSnapshot());
