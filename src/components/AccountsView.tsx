@@ -1,0 +1,699 @@
+import React, { useMemo, useState } from 'react';
+import { Database, Download, Plus, RotateCcw, Trash2 } from 'lucide-react';
+import type { Lang, TranslationKey } from '../i18n/translations.ts';
+import { buildBatchPnL, buildMonthlyPnL, formatDateShort, formatTaka, todayISO } from '../lib/farmCalculations.ts';
+import type { ExpenseCategory, FarmStateSnapshot } from '../types/farm.ts';
+import { Modal } from './Modal.tsx';
+
+interface AccountsViewProps {
+  data: FarmStateSnapshot;
+  lang: Lang;
+  t: (k: TranslationKey) => string;
+  openCreateModal: boolean;
+  onOpenCreateChange: (open: boolean) => void;
+  onCreateExpense: (payload: Record<string, unknown>) => Promise<void>;
+  onDeleteExpense: (id: number) => Promise<void>;
+  onLoadDemo: () => Promise<void>;
+  onResetData: () => Promise<void>;
+}
+
+const CATEGORIES: ExpenseCategory[] = [
+  'feed',
+  'electricity',
+  'medicine',
+  'egg_purchase',
+  'bird_purchase',
+  'other',
+];
+
+export function AccountsView({
+  data,
+  lang,
+  t,
+  openCreateModal,
+  onOpenCreateChange,
+  onCreateExpense,
+  onDeleteExpense,
+  onLoadDemo,
+  onResetData,
+}: AccountsViewProps) {
+  const [category, setCategory] = useState<ExpenseCategory>('feed');
+  const [amount, setAmount] = useState('');
+  const [expenseDate, setExpenseDate] = useState(todayISO());
+  const [batchId, setBatchId] = useState('');
+  const [description, setDescription] = useState('');
+  const [expError, setExpError] = useState('');
+  const [submitting, setSubmitting] = useState(false);
+  const [confirmingReset, setConfirmingReset] = useState(false);
+  const [confirmDeleteExpenseId, setConfirmDeleteExpenseId] = useState<number | null>(null);
+
+  const totalSales = data.sales.reduce((s, x) => s + x.totalAmount, 0);
+  const totalExpenses = data.expenses.reduce((s, e) => s + e.amount, 0);
+  const netProfit = totalSales - totalExpenses;
+  const totalHatched = data.batches.reduce((s, b) => s + b.hatchedChicks, 0);
+  const avgChickCost = totalHatched > 0 ? totalExpenses / totalHatched : 0;
+
+  const categoryTotals = useMemo(() => {
+    const map = new Map<ExpenseCategory, number>();
+    for (const c of CATEGORIES) map.set(c, 0);
+    for (const e of data.expenses) {
+      map.set(e.category, (map.get(e.category) ?? 0) + e.amount);
+    }
+    return CATEGORIES.map((c) => ({ category: c, amount: map.get(c) ?? 0 })).filter(
+      (row) => row.amount > 0
+    );
+  }, [data.expenses]);
+
+  const maxCatAmt = Math.max(1, ...categoryTotals.map((c) => c.amount));
+  const monthlyPnL = buildMonthlyPnL(data.sales, data.expenses);
+  const batchPnL = useMemo(
+    () => buildBatchPnL(data.batches, data.sales, data.expenses),
+    [data.batches, data.sales, data.expenses]
+  );
+
+  function getCategoryLabel(cat: ExpenseCategory) {
+    if (cat === 'feed') return t('catFeed');
+    if (cat === 'electricity') return t('catElectricity');
+    if (cat === 'medicine') return t('catMedicine');
+    if (cat === 'egg_purchase') return t('catEggPurchase');
+    if (cat === 'bird_purchase') return t('catBirdPurchase');
+    return t('catOther');
+  }
+
+  function openExpenseForBatch(targetBatchId?: number) {
+    setBatchId(targetBatchId ? String(targetBatchId) : '');
+    setExpenseDate(todayISO());
+    setExpError('');
+    onOpenCreateChange(true);
+  }
+
+  async function handleCreateExpense(e: React.FormEvent) {
+    e.preventDefault();
+    setExpError('');
+    const amt = Number(amount) || 0;
+    if (amt <= 0) {
+      setExpError(lang === 'bn' ? 'সঠিক টাকার পরিমাণ দিন' : 'Enter a valid amount');
+      return;
+    }
+
+    setSubmitting(true);
+    try {
+      await onCreateExpense({
+        category,
+        amount: amt,
+        expenseDate,
+        batchId: batchId ? Number(batchId) : null,
+        description: description.trim(),
+      });
+      setAmount('');
+      setBatchId('');
+      setDescription('');
+      onOpenCreateChange(false);
+    } catch (err) {
+      setExpError(err instanceof Error ? err.message : 'Failed to save expense');
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
+  return (
+    <div className="space-y-6">
+      {/* Header */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div>
+          <h1 className="text-xl sm:text-2xl font-semibold text-slate-900">{t('accountsHeading')}</h1>
+          <p className="text-sm text-slate-600 mt-0.5">{t('accountsSubtitle')}</p>
+        </div>
+        <button
+          type="button"
+          onClick={() => openExpenseForBatch()}
+          className="min-h-[44px] px-4 py-2 text-sm font-medium text-white bg-emerald-700 hover:bg-emerald-800 rounded-lg transition-colors inline-flex items-center justify-center gap-2 whitespace-nowrap shrink-0"
+        >
+          <Plus className="w-4 h-4" />
+          {t('addExpenseBtn')}
+        </button>
+      </div>
+
+      {/* 4 Summary Cards */}
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+        <div className="bg-white border border-slate-200 rounded-xl p-4 sm:p-5">
+          <div className="text-xs font-medium text-slate-500">{t('totalRevenue')}</div>
+          <div className="mt-1.5 font-mono tabular-nums text-xl sm:text-2xl font-semibold text-slate-900">
+            {formatTaka(totalSales)}
+          </div>
+        </div>
+        <div className="bg-white border border-slate-200 rounded-xl p-4 sm:p-5">
+          <div className="text-xs font-medium text-slate-500">{t('totalExpense')}</div>
+          <div className="mt-1.5 font-mono tabular-nums text-xl sm:text-2xl font-semibold text-slate-900">
+            {formatTaka(totalExpenses)}
+          </div>
+        </div>
+        <div className="bg-white border border-slate-200 rounded-xl p-4 sm:p-5">
+          <div className="text-xs font-medium text-slate-500">{t('kpiNetProfit')}</div>
+          <div
+            className={`mt-1.5 font-mono tabular-nums text-xl sm:text-2xl font-semibold ${
+              netProfit >= 0 ? 'text-emerald-700' : 'text-red-600'
+            }`}
+          >
+            {formatTaka(netProfit)}
+          </div>
+        </div>
+        <div className="bg-white border border-slate-200 rounded-xl p-4 sm:p-5">
+          <div className="text-xs font-medium text-slate-500">{t('avgCostPerChick')}</div>
+          <div className="mt-1.5 font-mono tabular-nums text-xl sm:text-2xl font-semibold text-slate-900">
+            {totalHatched > 0 ? formatTaka(avgChickCost) : '—'}
+          </div>
+        </div>
+      </div>
+
+      {/* Category Breakdown + Monthly P&L */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
+        <div className="bg-white border border-slate-200 rounded-xl p-5 space-y-4">
+          <h2 className="text-base font-semibold text-slate-900">{t('expenseBreakdownTitle')}</h2>
+          {categoryTotals.length === 0 ? (
+            <p className="text-sm text-slate-500">{t('noDataYet')}</p>
+          ) : (
+            <div className="space-y-3">
+              {categoryTotals.map((item) => (
+                <div key={item.category} className="space-y-1">
+                  <div className="flex items-center justify-between text-xs">
+                    <span className="font-medium text-slate-700">{getCategoryLabel(item.category)}</span>
+                    <span className="font-mono tabular-nums font-semibold text-slate-900">
+                      {formatTaka(item.amount)}
+                    </span>
+                  </div>
+                  <div className="h-2.5 bg-slate-100 rounded-full overflow-hidden">
+                    <div
+                      className="h-full bg-emerald-600 rounded-full"
+                      style={{ width: `${Math.round((item.amount / maxCatAmt) * 100)}%` }}
+                    />
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+
+        <div className="bg-white border border-slate-200 rounded-xl p-5 space-y-4">
+          <h2 className="text-base font-semibold text-slate-900">{t('monthlyPnLTitle')}</h2>
+          {monthlyPnL.length === 0 ? (
+            <p className="text-sm text-slate-500">{t('noDataYet')}</p>
+          ) : (
+            <div className="overflow-x-auto">
+              <table className="w-full text-left border-collapse text-xs sm:text-sm">
+                <thead>
+                  <tr className="border-b border-slate-200 text-slate-500">
+                    <th className="py-2 pr-3 font-medium">{lang === 'bn' ? 'মাস' : 'Month'}</th>
+                    <th className="py-2 px-3 text-right font-medium">{t('incomeLabel')}</th>
+                    <th className="py-2 px-3 text-right font-medium">{t('expenseLabel')}</th>
+                    <th className="py-2 pl-3 text-right font-medium">{t('netLabel')}</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100 font-mono tabular-nums">
+                  {monthlyPnL.map((row) => (
+                    <tr key={row.month}>
+                      <td className="py-2.5 pr-3 font-medium text-slate-700">{row.month}</td>
+                      <td className="py-2.5 px-3 text-right text-slate-900">{formatTaka(row.revenue)}</td>
+                      <td className="py-2.5 px-3 text-right text-slate-600">{formatTaka(row.expenses)}</td>
+                      <td
+                        className={`py-2.5 pl-3 text-right font-semibold ${
+                          row.net >= 0 ? 'text-emerald-700' : 'text-red-600'
+                        }`}
+                      >
+                        {formatTaka(row.net)}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </div>
+      </div>
+
+      {/* Batch-Wise Profit & Loss Report */}
+      <div className="bg-white border border-slate-200 rounded-xl overflow-hidden">
+        <div className="px-5 py-4 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <div>
+            <h2 className="text-base font-semibold text-slate-900">{t('batchPnLTitle')}</h2>
+            <p className="text-xs text-slate-500 mt-0.5">{t('batchPnLSubtitle')}</p>
+          </div>
+        </div>
+
+        {batchPnL.length === 0 ? (
+          <div className="p-8 text-center text-sm text-slate-500">{t('noDataYet')}</div>
+        ) : (
+          <>
+            {/* Desktop Table */}
+            <div className="hidden md:block overflow-x-auto">
+              <table className="w-full text-left border-collapse text-sm">
+                <thead>
+                  <tr className="border-b border-slate-200 bg-slate-50/70 text-xs font-medium text-slate-500">
+                    <th className="py-3 px-4">{t('batchCode')}</th>
+                    <th className="py-3 px-3 text-right">{t('eggCost')}</th>
+                    <th className="py-3 px-3 text-right">{t('feedCost')}</th>
+                    <th className="py-3 px-3 text-right">{t('electricityCost')}</th>
+                    <th className="py-3 px-3 text-right">{t('otherCost')}</th>
+                    <th className="py-3 px-3 text-right">{t('totalBatchCost')}</th>
+                    <th className="py-3 px-3 text-right">{t('batchSalesLabel')}</th>
+                    <th className="py-3 px-3 text-right">{t('netLabel')}</th>
+                    <th className="py-3 px-4 text-right">{t('actions')}</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100">
+                  {batchPnL.map((row) => (
+                    <tr key={row.batch.id} className="hover:bg-slate-50/70">
+                      <td className="py-3 px-4">
+                        <div className="font-semibold text-slate-900">{row.batch.batchCode}</div>
+                        <div className="text-xs text-slate-500 font-mono tabular-nums">
+                          {row.batch.eggsSet} {t('eggsUnit')}
+                          {row.batch.hatchedChicks > 0
+                            ? ` · ${row.batch.hatchedChicks} ${t('chicksUnit')}`
+                            : ''}
+                          {row.costPerHatchedChick !== null && row.totalCost > 0
+                            ? ` · ${t('costPerChick')}: ${formatTaka(row.costPerHatchedChick)}`
+                            : ''}
+                        </div>
+                      </td>
+                      <td className="py-3 px-3 text-right font-mono tabular-nums text-slate-700">
+                        {formatTaka(row.eggCost)}
+                      </td>
+                      <td className="py-3 px-3 text-right font-mono tabular-nums text-slate-700">
+                        {formatTaka(row.feedCost)}
+                      </td>
+                      <td className="py-3 px-3 text-right font-mono tabular-nums text-slate-700">
+                        {formatTaka(row.electricityCost)}
+                      </td>
+                      <td className="py-3 px-3 text-right font-mono tabular-nums text-slate-700">
+                        {formatTaka(row.otherCost)}
+                      </td>
+                      <td className="py-3 px-3 text-right font-mono tabular-nums font-semibold text-slate-900">
+                        {formatTaka(row.totalCost)}
+                      </td>
+                      <td className="py-3 px-3 text-right font-mono tabular-nums">
+                        <div className="font-semibold text-slate-900">{formatTaka(row.totalSales)}</div>
+                        {row.chicksSold > 0 && (
+                          <div className="text-xs text-slate-500">
+                            {row.chicksSold} {t('chicksUnit')}
+                          </div>
+                        )}
+                      </td>
+                      <td
+                        className={`py-3 px-3 text-right font-mono tabular-nums font-semibold ${
+                          row.netProfit >= 0 ? 'text-emerald-700' : 'text-red-600'
+                        }`}
+                      >
+                        {row.netProfit > 0 ? `+${formatTaka(row.netProfit)}` : formatTaka(row.netProfit)}
+                      </td>
+                      <td className="py-3 px-4 text-right">
+                        <button
+                          type="button"
+                          onClick={() => openExpenseForBatch(row.batch.id)}
+                          className="px-2.5 py-1.5 text-xs font-medium text-emerald-800 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 rounded-md whitespace-nowrap"
+                        >
+                          + {t('expenseLabel')}
+                        </button>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+
+            {/* Mobile Card List */}
+            <div className="md:hidden divide-y divide-slate-100">
+              {batchPnL.map((row) => (
+                <div key={row.batch.id} className="p-4 space-y-3">
+                  <div className="flex items-start justify-between gap-2">
+                    <div>
+                      <div className="text-sm font-semibold text-slate-900">{row.batch.batchCode}</div>
+                      <div className="text-xs text-slate-500 font-mono tabular-nums mt-0.5">
+                        {row.batch.eggsSet} {t('eggsUnit')}
+                        {row.batch.hatchedChicks > 0
+                          ? ` · ${row.batch.hatchedChicks} ${t('chicksUnit')}`
+                          : ''}
+                      </div>
+                    </div>
+                    <div
+                      className={`text-sm font-mono tabular-nums font-semibold ${
+                        row.netProfit >= 0 ? 'text-emerald-700' : 'text-red-600'
+                      }`}
+                    >
+                      {row.netProfit > 0 ? `+${formatTaka(row.netProfit)}` : formatTaka(row.netProfit)}
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-x-4 gap-y-1.5 text-xs font-mono tabular-nums text-slate-600 pt-1">
+                    <div className="flex justify-between">
+                      <span>{t('eggCost')}:</span>
+                      <span className="text-slate-900">{formatTaka(row.eggCost)}</span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span>{t('feedCost')}:</span>
+                      <span className="text-slate-900">{formatTaka(row.feedCost)}</span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span>{t('electricityCost')}:</span>
+                      <span className="text-slate-900">{formatTaka(row.electricityCost)}</span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span>{t('otherCost')}:</span>
+                      <span className="text-slate-900">{formatTaka(row.otherCost)}</span>
+                    </div>
+                  </div>
+
+                  <div className="flex items-center justify-between pt-2 border-t border-slate-100 text-xs font-mono tabular-nums">
+                    <span>
+                      {t('totalBatchCost')}: <strong className="text-slate-900">{formatTaka(row.totalCost)}</strong>
+                    </span>
+                    <span>
+                      {t('batchSalesLabel')}: <strong className="text-slate-900">{formatTaka(row.totalSales)}</strong>
+                    </span>
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={() => openExpenseForBatch(row.batch.id)}
+                    className="w-full min-h-[40px] px-3 py-1.5 text-xs font-medium text-emerald-800 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 rounded-lg inline-flex items-center justify-center gap-1"
+                  >
+                    <Plus className="w-3.5 h-3.5" />
+                    {t('addExpenseBtn')} ({row.batch.batchCode})
+                  </button>
+                </div>
+              ))}
+            </div>
+          </>
+        )}
+      </div>
+
+      {/* Expenses Ledger */}
+      <div className="bg-white border border-slate-200 rounded-xl overflow-hidden">
+        <div className="px-5 py-4 border-b border-slate-200 flex items-center justify-between">
+          <h2 className="text-base font-semibold text-slate-900">{t('expenseLabel')}</h2>
+        </div>
+
+        {data.expenses.length === 0 ? (
+          <div className="p-8 text-center text-sm text-slate-500">{t('noDataYet')}</div>
+        ) : (
+          <>
+            <div className="hidden md:block overflow-x-auto">
+              <table className="w-full text-left border-collapse text-sm">
+                <thead>
+                  <tr className="border-b border-slate-200 bg-slate-50/70 text-xs font-medium text-slate-500">
+                    <th className="py-3 px-4">{t('date')}</th>
+                    <th className="py-3 px-4">{t('expenseCategory')}</th>
+                    <th className="py-3 px-4">{t('description')}</th>
+                    <th className="py-3 px-4 text-right">{t('amountTaka')}</th>
+                    <th className="py-3 px-4 text-right">{t('actions')}</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100">
+                  {data.expenses.map((exp) => {
+                    const linkedBatch = exp.batchId
+                      ? data.batches.find((b) => b.id === exp.batchId)
+                      : undefined;
+                    return (
+                      <tr key={exp.id} className="hover:bg-slate-50/70">
+                        <td className="py-3 px-4 font-mono tabular-nums text-slate-600">
+                          {formatDateShort(exp.expenseDate)}
+                        </td>
+                        <td className="py-3 px-4">
+                          <span className="font-medium text-slate-900">
+                            {getCategoryLabel(exp.category)}
+                          </span>
+                          {linkedBatch && (
+                            <span className="text-xs text-slate-500 font-mono ml-2">
+                              · {linkedBatch.batchCode}
+                            </span>
+                          )}
+                        </td>
+                        <td className="py-3 px-4 text-slate-600">{exp.description || '—'}</td>
+                        <td className="py-3 px-4 text-right font-mono tabular-nums font-semibold text-slate-900">
+                          {formatTaka(exp.amount)}
+                        </td>
+                        <td className="py-3 px-4 text-right">
+                          <button
+                            type="button"
+                            onClick={() => setConfirmDeleteExpenseId(exp.id)}
+                            aria-label={t('delete')}
+                            className="p-1.5 text-slate-400 hover:text-red-600 rounded-md"
+                          >
+                            <Trash2 className="w-4 h-4" />
+                          </button>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+
+            <div className="md:hidden divide-y divide-slate-100">
+              {data.expenses.map((exp) => {
+                const linkedBatch = exp.batchId
+                  ? data.batches.find((b) => b.id === exp.batchId)
+                  : undefined;
+                return (
+                  <div key={exp.id} className="p-4 flex items-center justify-between gap-3">
+                    <div className="min-w-0">
+                      <div className="text-sm font-medium text-slate-900">
+                        {getCategoryLabel(exp.category)}
+                        {linkedBatch ? (
+                          <span className="text-xs text-slate-500 font-mono ml-1.5">
+                            · {linkedBatch.batchCode}
+                          </span>
+                        ) : null}
+                      </div>
+                      <div className="text-xs text-slate-500 truncate mt-0.5">
+                        <span className="font-mono">{formatDateShort(exp.expenseDate)}</span>
+                        {exp.description ? ` · ${exp.description}` : ''}
+                      </div>
+                    </div>
+                    <div className="flex items-center gap-2 shrink-0">
+                      <span className="font-mono tabular-nums text-sm font-semibold text-slate-900">
+                        {formatTaka(exp.amount)}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => setConfirmDeleteExpenseId(exp.id)}
+                        aria-label={t('delete')}
+                        className="h-9 w-9 inline-flex items-center justify-center text-slate-400 hover:text-red-600 rounded-lg"
+                      >
+                        <Trash2 className="w-4 h-4" />
+                      </button>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </>
+        )}
+      </div>
+
+      {/* Backup & Supabase Portability Card */}
+      <div className="bg-white border border-slate-200 rounded-xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div className="space-y-1 max-w-2xl">
+          <h3 className="text-sm font-semibold text-slate-900">{t('supabaseTipTitle')}</h3>
+          <p className="text-xs text-slate-600 leading-relaxed">{t('supabaseTipBody')}</p>
+        </div>
+        <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+          <a
+            href="/api/export"
+            download="khamaar-ledger-backup.json"
+            className="min-h-[40px] px-3.5 py-2 text-xs font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-lg inline-flex items-center gap-1.5 whitespace-nowrap"
+          >
+            <Download className="w-4 h-4" />
+            {t('exportBackup')}
+          </a>
+          <button
+            type="button"
+            onClick={onLoadDemo}
+            className="min-h-[40px] px-3.5 py-2 text-xs font-medium text-emerald-800 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 rounded-lg inline-flex items-center gap-1.5 whitespace-nowrap"
+          >
+            <Database className="w-4 h-4" />
+            {t('loadDemoData')}
+          </button>
+          <button
+            type="button"
+            onClick={() => setConfirmingReset(true)}
+            className="min-h-[40px] px-3.5 py-2 text-xs font-medium text-red-700 bg-red-50 hover:bg-red-100 border border-red-200 rounded-lg inline-flex items-center gap-1.5 whitespace-nowrap"
+          >
+            <RotateCcw className="w-4 h-4" />
+            {t('resetAllData')}
+          </button>
+        </div>
+      </div>
+
+      {/* Add Expense Modal */}
+      <Modal
+        open={openCreateModal}
+        onClose={() => onOpenCreateChange(false)}
+        title={t('addExpenseBtn')}
+      >
+        <form onSubmit={handleCreateExpense} className="space-y-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label className="block text-xs font-medium text-slate-700 mb-1">
+                {t('expenseCategory')}
+              </label>
+              <select
+                value={category}
+                onChange={(e) => setCategory(e.target.value as ExpenseCategory)}
+                className="w-full h-11 px-3 border border-slate-300 rounded-lg text-sm bg-white focus:outline-none focus:ring-2 focus:ring-emerald-600"
+              >
+                {CATEGORIES.map((c) => (
+                  <option key={c} value={c}>
+                    {getCategoryLabel(c)}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div>
+              <label className="block text-xs font-medium text-slate-700 mb-1">{t('date')}</label>
+              <input
+                type="date"
+                value={expenseDate}
+                onChange={(e) => setExpenseDate(e.target.value)}
+                className="w-full h-11 px-3 border border-slate-300 rounded-lg text-sm font-mono focus:outline-none focus:ring-2 focus:ring-emerald-600"
+              />
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label className="block text-xs font-medium text-slate-700 mb-1">
+                {t('amountTaka')}
+              </label>
+              <input
+                type="number"
+                min={1}
+                step="1"
+                required
+                placeholder="e.g. 1200"
+                value={amount}
+                onChange={(e) => setAmount(e.target.value)}
+                className="w-full h-11 px-3 border border-slate-300 rounded-lg text-sm font-mono tabular-nums focus:outline-none focus:ring-2 focus:ring-emerald-600"
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-medium text-slate-700 mb-1">
+                {t('linkBatchExpense')}
+              </label>
+              <select
+                value={batchId}
+                onChange={(e) => setBatchId(e.target.value)}
+                className="w-full h-11 px-3 border border-slate-300 rounded-lg text-sm bg-white focus:outline-none focus:ring-2 focus:ring-emerald-600"
+              >
+                <option value="">{t('unassignedFarmWide')}</option>
+                {data.batches.map((b) => (
+                  <option key={b.id} value={b.id}>
+                    {b.batchCode} ({b.eggsSet} {t('eggsUnit')})
+                  </option>
+                ))}
+              </select>
+            </div>
+          </div>
+
+          <div>
+            <label className="block text-xs font-medium text-slate-700 mb-1">
+              {t('description')}
+            </label>
+            <input
+              type="text"
+              placeholder={lang === 'bn' ? 'যেমন: লেয়ার ফিড ১ বস্তা' : 'e.g. 50kg Layer Feed'}
+              value={description}
+              onChange={(e) => setDescription(e.target.value)}
+              className="w-full h-11 px-3 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600"
+            />
+          </div>
+
+          {expError && <p className="text-xs font-medium text-red-600">{expError}</p>}
+
+          <div className="flex items-center justify-end gap-2 pt-2">
+            <button
+              type="button"
+              onClick={() => onOpenCreateChange(false)}
+              className="min-h-[42px] px-4 py-2 text-sm font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-lg"
+            >
+              {t('cancel')}
+            </button>
+            <button
+              type="submit"
+              disabled={submitting}
+              className="min-h-[42px] px-5 py-2 text-sm font-medium text-white bg-emerald-700 hover:bg-emerald-800 disabled:opacity-50 rounded-lg"
+            >
+              {submitting ? t('saving') : t('save')}
+            </button>
+          </div>
+        </form>
+      </Modal>
+
+      {/* Reset Confirmation Modal (instead of window.confirm) */}
+      <Modal
+        open={confirmingReset}
+        onClose={() => setConfirmingReset(false)}
+        title={t('resetAllData')}
+      >
+        <div className="space-y-4">
+          <p className="text-sm text-slate-700">{t('confirmReset')}</p>
+          <div className="flex items-center justify-end gap-2">
+            <button
+              type="button"
+              onClick={() => setConfirmingReset(false)}
+              className="min-h-[42px] px-4 py-2 text-sm font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-lg"
+            >
+              {t('cancel')}
+            </button>
+            <button
+              type="button"
+              onClick={async () => {
+                await onResetData();
+                setConfirmingReset(false);
+              }}
+              className="min-h-[42px] px-4 py-2 text-sm font-medium text-white bg-red-600 hover:bg-red-700 rounded-lg"
+            >
+              {t('resetAllData')}
+            </button>
+          </div>
+        </div>
+      </Modal>
+
+      {/* Confirm Delete Expense Modal */}
+      <Modal
+        open={confirmDeleteExpenseId !== null}
+        onClose={() => setConfirmDeleteExpenseId(null)}
+        title={t('delete')}
+      >
+        <div className="space-y-4">
+          <p className="text-sm text-slate-700">
+            {lang === 'bn'
+              ? 'আপনি কি নিশ্চিত যে এই খরচের হিসাবটি মুছে ফেলতে চান?'
+              : 'Are you sure you want to delete this expense record?'}
+          </p>
+          <div className="flex items-center justify-end gap-2">
+            <button
+              type="button"
+              onClick={() => setConfirmDeleteExpenseId(null)}
+              className="min-h-[42px] px-4 py-2 text-sm font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-lg"
+            >
+              {t('cancel')}
+            </button>
+            <button
+              type="button"
+              onClick={async () => {
+                if (confirmDeleteExpenseId !== null) {
+                  const id = confirmDeleteExpenseId;
+                  setConfirmDeleteExpenseId(null);
+                  await onDeleteExpense(id);
+                }
+              }}
+              className="min-h-[42px] px-4 py-2 text-sm font-medium text-white bg-red-600 hover:bg-red-700 rounded-lg"
+            >
+              {t('delete')}
+            </button>
+          </div>
+        </div>
+      </Modal>
+    </div>
+  );
+}

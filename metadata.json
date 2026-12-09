@@ -1,0 +1,6 @@
+{
+  "name": "Khamaar Ledger",
+  "description": "Bilingual 188-egg incubator, multi-flock chicken and duck tracker, daily egg log, chick sales and buyer due ledger, and farm profit/loss manager.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
