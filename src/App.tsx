@@ -31,7 +31,6 @@ export default function App() {
   const [data, setData] = useState<FarmStateSnapshot | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
-  const [busy, setBusy] = useState(false);
   const [toast, setToast] = useState('');
 
   // Modal triggers across tabs
@@ -79,7 +78,6 @@ export default function App() {
   }, [loadFarmState]);
 
   async function runMutation(fn: () => Promise<FarmStateSnapshot>, successMsg?: string) {
-    setBusy(true);
     try {
       const next = await fn();
       setData(next);
@@ -88,8 +86,6 @@ export default function App() {
       const msg = err instanceof Error ? err.message : 'Operation failed';
       showToast(msg);
       throw err;
-    } finally {
-      setBusy(false);
     }
   }
 
@@ -299,13 +295,6 @@ export default function App() {
                   t={t}
                   onNavigate={setActiveTab}
                   onQuickAction={handleQuickAction}
-                  onLoadDemo={() =>
-                    runMutation(
-                      () => farmApi.seedDemo(),
-                      lang === 'bn' ? 'নমুনা খামার ডাটা লোড হয়েছে' : 'Sample farm data loaded'
-                    )
-                  }
-                  busy={busy}
                 />
               )}
 
@@ -426,10 +415,10 @@ export default function App() {
                       lang === 'bn' ? 'খরচ মুছে ফেলা হয়েছে' : 'Expense deleted'
                     )
                   }
-                  onLoadDemo={() =>
+                  onRestoreBackup={(payload) =>
                     runMutation(
-                      () => farmApi.seedDemo(),
-                      lang === 'bn' ? 'নমুনা খামার ডাটা লোড হয়েছে' : 'Sample farm data loaded'
+                      () => farmApi.restoreBackup(payload),
+                      lang === 'bn' ? 'ব্যাকআপ ডাটা সফলভাবে রিস্টোর হয়েছে' : 'Backup data restored'
                     )
                   }
                   onResetData={() =>

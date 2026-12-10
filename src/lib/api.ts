@@ -88,4 +88,9 @@ export const farmApi = {
 
   seedDemo: () => request<FarmStateSnapshot>('/api/demo-seed', { method: 'POST' }),
   resetData: () => request<FarmStateSnapshot>('/api/reset-data', { method: 'POST' }),
+  restoreBackup: (payload: unknown) =>
+    request<FarmStateSnapshot>('/api/restore', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
 };

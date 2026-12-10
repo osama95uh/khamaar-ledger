@@ -3,7 +3,6 @@ import {
   ArrowRight,
   Banknote,
   Bird,
-  Database,
   Egg,
   Plus,
   Receipt,
@@ -27,8 +26,6 @@ interface OverviewViewProps {
   t: (k: TranslationKey) => string;
   onNavigate: (tab: ActiveTab) => void;
   onQuickAction: (action: 'batch' | 'flock' | 'eggs' | 'sale' | 'expense') => void;
-  onLoadDemo: () => void;
-  busy: boolean;
 }
 
 export function OverviewView({
@@ -37,8 +34,6 @@ export function OverviewView({
   t,
   onNavigate,
   onQuickAction,
-  onLoadDemo,
-  busy,
 }: OverviewViewProps) {
   const today = todayISO();
 
@@ -89,19 +84,18 @@ export function OverviewView({
             </h2>
             <p className="text-sm text-slate-600 max-w-2xl">
               {lang === 'bn'
-                ? '১৮৮ ডিমের ইনকিউবেটরে নতুন ব্যাচ যোগ করুন, মুরগি বা হাঁসের ফ্লক তৈরি করুন অথবা পরীক্ষা করার জন্য নমুনা খামার ডাটা লোড করুন।'
-                : 'Add your first batch to the 188-egg incubator, create a chicken or duck flock, or load sample farm data to explore all calculators.'}
+                ? '১৮৮ ডিমের ইনকিউবেটরে নতুন ব্যাচ যোগ করুন অথবা মুরগি বা হাঁসের ফ্লক তৈরি করে খামারের হিসাব শুরু করুন।'
+                : 'Add your first batch to the 188-egg incubator or create a chicken or duck flock to start tracking your farm.'}
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-3 shrink-0">
             <button
               type="button"
-              disabled={busy}
-              onClick={onLoadDemo}
+              onClick={() => onQuickAction('flock')}
               className="min-h-[42px] px-4 py-2 text-sm font-medium text-emerald-800 bg-emerald-50 border border-emerald-200 rounded-lg hover:bg-emerald-100 transition-colors inline-flex items-center gap-2 whitespace-nowrap shrink-0"
             >
-              <Database className="w-4 h-4" />
-              {t('loadDemoData')}
+              <Bird className="w-4 h-4" />
+              {t('quickAddFlock')}
             </button>
             <button
               type="button"

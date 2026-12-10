@@ -7,13 +7,14 @@ import {
   getFarmStateSnapshot,
   INCUBATOR_MAX_CAPACITY,
   isPostgresEnabled,
+  restoreFarmDataFromBackup,
   seedDemoFarmData,
   withTransaction,
 } from './db';
 
 const app = express();
 app.disable('x-powered-by');
-app.use(express.json({ limit: '1mb' }));
+app.use(express.json({ limit: '5mb' }));
 
 function toInt(value: unknown, fallback = 0): number {
   const n = Number(value);
@@ -580,6 +581,30 @@ app.get('/api/export', async (_req, res) => {
   } catch (err) {
     console.error('Failed to export data:', err);
     res.status(500).json({ error: 'Failed to export backup' });
+  }
+});
+
+app.post('/api/restore', async (req, res) => {
+  try {
+    const body = req.body;
+    if (!body || typeof body !== 'object' || Array.isArray(body)) {
+      return res.status(400).json({ error: 'Invalid backup file format.' });
+    }
+    const hasExpectedKeys =
+      Array.isArray(body.batches) ||
+      Array.isArray(body.flocks) ||
+      Array.isArray(body.eggLogs) ||
+      Array.isArray(body.sales) ||
+      Array.isArray(body.expenses);
+    if (!hasExpectedKeys) {
+      return res.status(400).json({ error: 'Backup JSON does not contain valid Khamaar Ledger data.' });
+    }
+
+    await restoreFarmDataFromBackup(body as Record<string, unknown>);
+    res.json(await getFarmStateSnapshot());
+  } catch (err) {
+    console.error('Failed to restore backup:', err);
+    res.status(500).json({ error: 'Failed to restore backup data' });
   }
 });
 

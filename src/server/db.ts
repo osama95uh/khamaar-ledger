@@ -779,3 +779,238 @@ export async function clearAllFarmData(): Promise<void> {
     await tx.run(`DELETE FROM incubator_batches`);
   });
 }
+
+function safeInt(val: unknown, fallback = 0): number {
+  const n = Number(val);
+  return Number.isFinite(n) ? Math.trunc(n) : fallback;
+}
+
+function safeNum(val: unknown, fallback = 0): number {
+  const n = Number(val);
+  return Number.isFinite(n) ? Math.round(n * 100) / 100 : fallback;
+}
+
+function safeDate(val: unknown, fallback: string): string {
+  return typeof val === 'string' && /^\d{4}-\d{2}-\d{2}/.test(val) ? val.slice(0, 10) : fallback;
+}
+
+export async function restoreFarmDataFromBackup(payload: Record<string, unknown>): Promise<void> {
+  const batches = Array.isArray(payload.batches) ? (payload.batches as Record<string, unknown>[]) : [];
+  const flocks = Array.isArray(payload.flocks) ? (payload.flocks as Record<string, unknown>[]) : [];
+  const eggLogs = Array.isArray(payload.eggLogs) ? (payload.eggLogs as Record<string, unknown>[]) : [];
+  const sales = Array.isArray(payload.sales) ? (payload.sales as Record<string, unknown>[]) : [];
+  const expenses = Array.isArray(payload.expenses) ? (payload.expenses as Record<string, unknown>[]) : [];
+
+  const today = isoDaysAgo(0);
+
+  await withTransaction(async (tx) => {
+    await tx.run(`DELETE FROM buyer_payments`);
+    await tx.run(`DELETE FROM chick_sales`);
+    await tx.run(`DELETE FROM daily_egg_logs`);
+    await tx.run(`DELETE FROM expenses`);
+    await tx.run(`DELETE FROM flocks`);
+    await tx.run(`DELETE FROM incubator_batches`);
+
+    const batchIdMap = new Map<number, number>();
+    const pendingBatchSourceFlocks: { newBatchId: number; oldSourceFlockId: number }[] = [];
+
+    for (const b of batches) {
+      const oldId = safeInt(b.id, 0);
+      const species = ['chicken', 'duck', 'other'].includes(String(b.species))
+        ? String(b.species)
+        : 'chicken';
+      const sourceType = b.sourceType === 'own_flock' ? 'own_flock' : 'purchased';
+      const status = ['incubating', 'hatched', 'cancelled'].includes(String(b.status))
+        ? String(b.status)
+        : 'incubating';
+      const eggsSet = Math.max(1, safeInt(b.eggsSet, 1));
+      const incubationDays = Math.max(10, Math.min(45, safeInt(b.incubationDays, species === 'duck' ? 28 : 21)));
+      const batchCode =
+        typeof b.batchCode === 'string' && b.batchCode.trim()
+          ? b.batchCode.trim().slice(0, 40)
+          : `BATCH-${Date.now().toString().slice(-4)}`;
+
+      const newId = await tx.insert(
+        `INSERT INTO incubator_batches
+          (batch_code, species, incubation_days, source_type, source_flock_id, eggs_set, set_date, candling_day7_infertile, candling_lockdown_dead, hatched_chicks, chicks_for_flock, chicks_for_sale, status, notes)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        [
+          batchCode,
+          species,
+          incubationDays,
+          sourceType,
+          null,
+          eggsSet,
+          safeDate(b.setDate, today),
+          Math.max(0, safeInt(b.candlingDay7Infertile, 0)),
+          Math.max(0, safeInt(b.candlingLockdownDead, 0)),
+          Math.max(0, safeInt(b.hatchedChicks, 0)),
+          Math.max(0, safeInt(b.chicksForFlock, 0)),
+          Math.max(0, safeInt(b.chicksForSale, 0)),
+          status,
+          typeof b.notes === 'string' ? b.notes.slice(0, 500) : '',
+        ]
+      );
+
+      if (oldId > 0) batchIdMap.set(oldId, newId);
+      const oldSourceFlockId = safeInt(b.sourceFlockId, 0);
+      if (oldSourceFlockId > 0) {
+        pendingBatchSourceFlocks.push({ newBatchId: newId, oldSourceFlockId });
+      }
+    }
+
+    const flockIdMap = new Map<number, number>();
+    for (const f of flocks) {
+      const oldId = safeInt(f.id, 0);
+      const name = typeof f.name === 'string' && f.name.trim() ? f.name.trim().slice(0, 80) : 'Flock';
+      const species = ['chicken', 'duck', 'sonali', 'other'].includes(String(f.species))
+        ? String(f.species)
+        : 'chicken';
+      const stage = ['brooder', 'grower', 'mother_flock'].includes(String(f.stage))
+        ? String(f.stage)
+        : 'brooder';
+      const acquisitionType = f.acquisitionType === 'purchased' ? 'purchased' : 'hatched';
+      const status = f.status === 'sold_out' ? 'sold_out' : 'active';
+      const oldOriginBatchId = safeInt(f.originBatchId, 0);
+      const originBatchId = oldOriginBatchId > 0 ? (batchIdMap.get(oldOriginBatchId) ?? null) : null;
+
+      const newFlockId = await tx.insert(
+        `INSERT INTO flocks
+          (name, species, breed_label, stage, female_count, male_count, mortality_count, acquisition_type, origin_batch_id, start_date, vaccine_notes, status)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        [
+          name,
+          species,
+          typeof f.breedLabel === 'string' ? f.breedLabel.slice(0, 60) : '',
+          stage,
+          Math.max(0, safeInt(f.femaleCount, 0)),
+          Math.max(0, safeInt(f.maleCount, 0)),
+          Math.max(0, safeInt(f.mortalityCount, 0)),
+          acquisitionType,
+          originBatchId,
+          safeDate(f.startDate, today),
+          typeof f.vaccineNotes === 'string' ? f.vaccineNotes.slice(0, 400) : '',
+          status,
+        ]
+      );
+
+      if (oldId > 0) flockIdMap.set(oldId, newFlockId);
+    }
+
+    for (const pending of pendingBatchSourceFlocks) {
+      const mappedFlockId = flockIdMap.get(pending.oldSourceFlockId);
+      if (mappedFlockId) {
+        await tx.run(`UPDATE incubator_batches SET source_flock_id = ? WHERE id = ?`, [
+          mappedFlockId,
+          pending.newBatchId,
+        ]);
+      }
+    }
+
+    for (const log of eggLogs) {
+      const mappedFlockId = flockIdMap.get(safeInt(log.flockId, 0));
+      if (!mappedFlockId) continue;
+      const totalEggs = Math.max(0, safeInt(log.totalEggs, 0));
+      if (totalEggs <= 0) continue;
+      const crackedEggs = Math.max(0, Math.min(totalEggs, safeInt(log.crackedEggs, 0)));
+      const fertileEggs = Math.max(
+        0,
+        Math.min(totalEggs - crackedEggs, safeInt(log.fertileEggs, totalEggs - crackedEggs))
+      );
+
+      await tx.insert(
+        `INSERT INTO daily_egg_logs (flock_id, log_date, total_eggs, fertile_eggs, cracked_eggs, notes)
+         VALUES (?, ?, ?, ?, ?, ?)`,
+        [
+          mappedFlockId,
+          safeDate(log.logDate, today),
+          totalEggs,
+          fertileEggs,
+          crackedEggs,
+          typeof log.notes === 'string' ? log.notes.slice(0, 300) : '',
+        ]
+      );
+    }
+
+    for (const sale of sales) {
+      const buyerName =
+        typeof sale.buyerName === 'string' && sale.buyerName.trim()
+          ? sale.buyerName.trim().slice(0, 80)
+          : 'Buyer';
+      const itemType = ['day_old_chick', 'duckling', 'grown_bird', 'table_egg'].includes(
+        String(sale.itemType)
+      )
+        ? String(sale.itemType)
+        : 'day_old_chick';
+      const quantity = Math.max(1, safeInt(sale.quantity, 1));
+      const unitPrice = Math.max(0, safeNum(sale.unitPrice, 0));
+      const totalAmount = Math.max(0, safeNum(sale.totalAmount, quantity * unitPrice));
+      const paidAmount = Math.max(0, Math.min(totalAmount, safeNum(sale.paidAmount, 0)));
+      const oldBatchId = safeInt(sale.batchId, 0);
+      const oldFlockId = safeInt(sale.flockId, 0);
+
+      const newSaleId = await tx.insert(
+        `INSERT INTO chick_sales
+          (batch_id, flock_id, buyer_name, buyer_phone, item_type, quantity, unit_price, total_amount, paid_amount, sale_date, notes)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        [
+          oldBatchId > 0 ? (batchIdMap.get(oldBatchId) ?? null) : null,
+          oldFlockId > 0 ? (flockIdMap.get(oldFlockId) ?? null) : null,
+          buyerName,
+          typeof sale.buyerPhone === 'string' ? sale.buyerPhone.slice(0, 30) : '',
+          itemType,
+          quantity,
+          unitPrice,
+          totalAmount,
+          paidAmount,
+          safeDate(sale.saleDate, today),
+          typeof sale.notes === 'string' ? sale.notes.slice(0, 400) : '',
+        ]
+      );
+
+      const payments = Array.isArray(sale.payments) ? (sale.payments as Record<string, unknown>[]) : [];
+      for (const p of payments) {
+        const amt = Math.max(0, safeNum(p.amount, 0));
+        if (amt <= 0) continue;
+        await tx.insert(
+          `INSERT INTO buyer_payments (sale_id, amount, payment_date, note) VALUES (?, ?, ?, ?)`,
+          [
+            newSaleId,
+            amt,
+            safeDate(p.paymentDate, today),
+            typeof p.note === 'string' ? p.note.slice(0, 300) : '',
+          ]
+        );
+      }
+    }
+
+    for (const exp of expenses) {
+      const category = [
+        'feed',
+        'electricity',
+        'medicine',
+        'egg_purchase',
+        'bird_purchase',
+        'other',
+      ].includes(String(exp.category))
+        ? String(exp.category)
+        : 'other';
+      const amount = Math.max(0, safeNum(exp.amount, 0));
+      const oldBatchId = safeInt(exp.batchId, 0);
+      const oldFlockId = safeInt(exp.flockId, 0);
+
+      await tx.insert(
+        `INSERT INTO expenses (category, amount, expense_date, batch_id, flock_id, description)
+         VALUES (?, ?, ?, ?, ?, ?)`,
+        [
+          category,
+          amount,
+          safeDate(exp.expenseDate, today),
+          oldBatchId > 0 ? (batchIdMap.get(oldBatchId) ?? null) : null,
+          oldFlockId > 0 ? (flockIdMap.get(oldFlockId) ?? null) : null,
+          typeof exp.description === 'string' ? exp.description.slice(0, 400) : '',
+        ]
+      );
+    }
+  });
+}

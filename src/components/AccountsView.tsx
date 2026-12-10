@@ -1,5 +1,5 @@
-import React, { useMemo, useState } from 'react';
-import { Database, Download, Plus, RotateCcw, Trash2 } from 'lucide-react';
+import React, { useMemo, useRef, useState } from 'react';
+import { Download, Plus, RotateCcw, Trash2, Upload } from 'lucide-react';
 import type { Lang, TranslationKey } from '../i18n/translations.ts';
 import {
   buildFlockPnL,
@@ -20,7 +20,7 @@ interface AccountsViewProps {
   onOpenCreateChange: (open: boolean) => void;
   onCreateExpense: (payload: Record<string, unknown>) => Promise<void>;
   onDeleteExpense: (id: number) => Promise<void>;
-  onLoadDemo: () => Promise<void>;
+  onRestoreBackup: (payload: unknown) => Promise<void>;
   onResetData: () => Promise<void>;
 }
 
@@ -41,7 +41,7 @@ export function AccountsView({
   onOpenCreateChange,
   onCreateExpense,
   onDeleteExpense,
-  onLoadDemo,
+  onRestoreBackup,
   onResetData,
 }: AccountsViewProps) {
   const [category, setCategory] = useState<ExpenseCategory>('feed');
@@ -54,6 +54,15 @@ export function AccountsView({
   const [submitting, setSubmitting] = useState(false);
   const [confirmingReset, setConfirmingReset] = useState(false);
   const [confirmDeleteExpenseId, setConfirmDeleteExpenseId] = useState<number | null>(null);
+
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const [pendingRestore, setPendingRestore] = useState<{
+    fileName: string;
+    payload: Record<string, unknown>;
+    counts: { batches: number; flocks: number; eggLogs: number; sales: number; expenses: number };
+  } | null>(null);
+  const [restoreError, setRestoreError] = useState('');
+  const [restoring, setRestoring] = useState(false);
 
   const totalSales = data.sales.reduce((s, x) => s + x.totalAmount, 0);
   const totalExpenses = data.expenses.reduce((s, e) => s + e.amount, 0);
@@ -94,6 +103,47 @@ export function AccountsView({
     setExpenseDate(todayISO());
     setExpError('');
     onOpenCreateChange(true);
+  }
+
+  async function handleBackupFileChange(e: React.ChangeEvent<HTMLInputElement>) {
+    setRestoreError('');
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+
+    try {
+      const text = await file.text();
+      const parsed = JSON.parse(text) as unknown;
+      if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+        setRestoreError(t('restoreInvalidFile'));
+        return;
+      }
+      const obj = parsed as Record<string, unknown>;
+      const hasAnySection =
+        Array.isArray(obj.batches) ||
+        Array.isArray(obj.flocks) ||
+        Array.isArray(obj.eggLogs) ||
+        Array.isArray(obj.sales) ||
+        Array.isArray(obj.expenses);
+      if (!hasAnySection) {
+        setRestoreError(t('restoreInvalidFile'));
+        return;
+      }
+
+      setPendingRestore({
+        fileName: file.name,
+        payload: obj,
+        counts: {
+          batches: Array.isArray(obj.batches) ? obj.batches.length : 0,
+          flocks: Array.isArray(obj.flocks) ? obj.flocks.length : 0,
+          eggLogs: Array.isArray(obj.eggLogs) ? obj.eggLogs.length : 0,
+          sales: Array.isArray(obj.sales) ? obj.sales.length : 0,
+          expenses: Array.isArray(obj.expenses) ? obj.expenses.length : 0,
+        },
+      });
+    } catch {
+      setRestoreError(t('restoreInvalidFile'));
+    }
   }
 
   async function handleCreateExpense(e: React.FormEvent) {
@@ -528,13 +578,21 @@ export function AccountsView({
         )}
       </div>
 
-      {/* Backup & Supabase Portability Card */}
+      {/* Data Backup & Restore Card */}
       <div className="bg-white border border-slate-200 rounded-xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div className="space-y-1 max-w-2xl">
           <h3 className="text-sm font-semibold text-slate-900">{t('supabaseTipTitle')}</h3>
           <p className="text-xs text-slate-600 leading-relaxed">{t('supabaseTipBody')}</p>
+          {restoreError && <p className="text-xs font-medium text-red-600 pt-1">{restoreError}</p>}
         </div>
         <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+          <input
+            ref={fileInputRef}
+            type="file"
+            accept=".json,application/json"
+            onChange={handleBackupFileChange}
+            className="hidden"
+          />
           <a
             href="/api/export"
             download="khamaar-ledger-backup.json"
@@ -545,11 +603,14 @@ export function AccountsView({
           </a>
           <button
             type="button"
-            onClick={onLoadDemo}
+            onClick={() => {
+              setRestoreError('');
+              fileInputRef.current?.click();
+            }}
             className="min-h-[40px] px-3.5 py-2 text-xs font-medium text-emerald-800 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 rounded-lg inline-flex items-center gap-1.5 whitespace-nowrap"
           >
-            <Database className="w-4 h-4" />
-            {t('loadDemoData')}
+            <Upload className="w-4 h-4" />
+            {t('restoreBackup')}
           </button>
           <button
             type="button"
@@ -751,6 +812,75 @@ export function AccountsView({
             </button>
           </div>
         </div>
+      </Modal>
+
+      {/* Restore Backup Confirmation Modal */}
+      <Modal
+        open={Boolean(pendingRestore)}
+        onClose={() => {
+          if (!restoring) setPendingRestore(null);
+        }}
+        title={t('restoreConfirmTitle')}
+      >
+        {pendingRestore && (
+          <div className="space-y-4">
+            <p className="text-sm text-slate-700">{t('restoreConfirmDesc')}</p>
+            <div className="bg-slate-50 border border-slate-200 rounded-lg p-3 space-y-1.5 text-xs">
+              <div className="font-medium text-slate-900 truncate">{pendingRestore.fileName}</div>
+              <div className="grid grid-cols-2 gap-x-4 gap-y-1 font-mono tabular-nums text-slate-600 pt-1">
+                <span>
+                  {lang === 'bn' ? 'ফ্লক' : 'Flocks'}:{' '}
+                  <strong className="text-slate-900">{pendingRestore.counts.flocks}</strong>
+                </span>
+                <span>
+                  {lang === 'bn' ? 'ব্যাচ' : 'Batches'}:{' '}
+                  <strong className="text-slate-900">{pendingRestore.counts.batches}</strong>
+                </span>
+                <span>
+                  {lang === 'bn' ? 'ডিমের লগ' : 'Egg Logs'}:{' '}
+                  <strong className="text-slate-900">{pendingRestore.counts.eggLogs}</strong>
+                </span>
+                <span>
+                  {lang === 'bn' ? 'বিক্রি' : 'Sales'}:{' '}
+                  <strong className="text-slate-900">{pendingRestore.counts.sales}</strong>
+                </span>
+                <span>
+                  {lang === 'bn' ? 'খরচ' : 'Expenses'}:{' '}
+                  <strong className="text-slate-900">{pendingRestore.counts.expenses}</strong>
+                </span>
+              </div>
+            </div>
+            <div className="flex items-center justify-end gap-2">
+              <button
+                type="button"
+                disabled={restoring}
+                onClick={() => setPendingRestore(null)}
+                className="min-h-[42px] px-4 py-2 text-sm font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-lg"
+              >
+                {t('cancel')}
+              </button>
+              <button
+                type="button"
+                disabled={restoring}
+                onClick={async () => {
+                  setRestoring(true);
+                  try {
+                    await onRestoreBackup(pendingRestore.payload);
+                    setPendingRestore(null);
+                  } catch (err) {
+                    setRestoreError(err instanceof Error ? err.message : t('restoreInvalidFile'));
+                    setPendingRestore(null);
+                  } finally {
+                    setRestoring(false);
+                  }
+                }}
+                className="min-h-[42px] px-4 py-2 text-sm font-medium text-white bg-emerald-700 hover:bg-emerald-800 disabled:opacity-50 rounded-lg"
+              >
+                {restoring ? t('saving') : t('restoreBackup')}
+              </button>
+            </div>
+          </div>
+        )}
       </Modal>
     </div>
   );
