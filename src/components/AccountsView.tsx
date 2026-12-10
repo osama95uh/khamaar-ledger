@@ -1,8 +1,19 @@
-import React, { useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Download, Plus, RotateCcw, Trash2, Upload } from 'lucide-react';
+import {
+  Bar,
+  BarChart,
+  CartesianGrid,
+  Legend,
+  ResponsiveContainer,
+  Tooltip,
+  XAxis,
+  YAxis,
+} from 'recharts';
 import type { Lang, TranslationKey } from '../i18n/translations.ts';
 import {
   buildFlockPnL,
+  buildMonthlyExpensesByCategory,
   buildMonthlyPnL,
   daysElapsed,
   formatDateShort,
@@ -20,8 +31,11 @@ interface AccountsViewProps {
   onOpenCreateChange: (open: boolean) => void;
   onCreateExpense: (payload: Record<string, unknown>) => Promise<void>;
   onDeleteExpense: (id: number) => Promise<void>;
+  onExportBackup: () => Promise<void>;
   onRestoreBackup: (payload: unknown) => Promise<void>;
   onResetData: () => Promise<void>;
+  incomingBackupFile?: File | null;
+  onClearIncomingBackupFile?: () => void;
 }
 
 const CATEGORIES: ExpenseCategory[] = [
@@ -33,6 +47,15 @@ const CATEGORIES: ExpenseCategory[] = [
   'other',
 ];
 
+const CATEGORY_COLORS: Record<ExpenseCategory, string> = {
+  feed: '#15803D',
+  electricity: '#D97706',
+  medicine: '#0284C7',
+  egg_purchase: '#0D9488',
+  bird_purchase: '#7C3AED',
+  other: '#64748B',
+};
+
 export function AccountsView({
   data,
   lang,
@@ -41,8 +64,11 @@ export function AccountsView({
   onOpenCreateChange,
   onCreateExpense,
   onDeleteExpense,
+  onExportBackup,
   onRestoreBackup,
   onResetData,
+  incomingBackupFile,
+  onClearIncomingBackupFile,
 }: AccountsViewProps) {
   const [category, setCategory] = useState<ExpenseCategory>('feed');
   const [amount, setAmount] = useState('');
@@ -83,6 +109,17 @@ export function AccountsView({
 
   const maxCatAmt = Math.max(1, ...categoryTotals.map((c) => c.amount));
   const monthlyPnL = buildMonthlyPnL(data.sales, data.expenses);
+  const monthlyExpensesChartData = useMemo(
+    () => buildMonthlyExpensesByCategory(data.expenses, lang),
+    [data.expenses, lang]
+  );
+  const activeChartCategories = useMemo(
+    () =>
+      CATEGORIES.filter((cat) =>
+        monthlyExpensesChartData.some((row) => row[cat] > 0)
+      ),
+    [monthlyExpensesChartData]
+  );
   const flockPnL = useMemo(
     () => buildFlockPnL(data.flocks, data.sales, data.expenses),
     [data.flocks, data.sales, data.expenses]
@@ -105,45 +142,57 @@ export function AccountsView({
     onOpenCreateChange(true);
   }
 
+  const inspectBackupFile = useCallback(
+    async (file: File) => {
+      setRestoreError('');
+      try {
+        const text = await file.text();
+        const parsed = JSON.parse(text) as unknown;
+        if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+          setRestoreError(t('restoreInvalidFile'));
+          return;
+        }
+        const obj = parsed as Record<string, unknown>;
+        const hasAnySection =
+          Array.isArray(obj.batches) ||
+          Array.isArray(obj.flocks) ||
+          Array.isArray(obj.eggLogs) ||
+          Array.isArray(obj.sales) ||
+          Array.isArray(obj.expenses);
+        if (!hasAnySection) {
+          setRestoreError(t('restoreInvalidFile'));
+          return;
+        }
+
+        setPendingRestore({
+          fileName: file.name,
+          payload: obj,
+          counts: {
+            batches: Array.isArray(obj.batches) ? obj.batches.length : 0,
+            flocks: Array.isArray(obj.flocks) ? obj.flocks.length : 0,
+            eggLogs: Array.isArray(obj.eggLogs) ? obj.eggLogs.length : 0,
+            sales: Array.isArray(obj.sales) ? obj.sales.length : 0,
+            expenses: Array.isArray(obj.expenses) ? obj.expenses.length : 0,
+          },
+        });
+      } catch {
+        setRestoreError(t('restoreInvalidFile'));
+      }
+    },
+    [t]
+  );
+
+  useEffect(() => {
+    if (!incomingBackupFile) return;
+    void inspectBackupFile(incomingBackupFile);
+    onClearIncomingBackupFile?.();
+  }, [incomingBackupFile, inspectBackupFile, onClearIncomingBackupFile]);
+
   async function handleBackupFileChange(e: React.ChangeEvent<HTMLInputElement>) {
-    setRestoreError('');
     const file = e.target.files?.[0];
     e.target.value = '';
     if (!file) return;
-
-    try {
-      const text = await file.text();
-      const parsed = JSON.parse(text) as unknown;
-      if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
-        setRestoreError(t('restoreInvalidFile'));
-        return;
-      }
-      const obj = parsed as Record<string, unknown>;
-      const hasAnySection =
-        Array.isArray(obj.batches) ||
-        Array.isArray(obj.flocks) ||
-        Array.isArray(obj.eggLogs) ||
-        Array.isArray(obj.sales) ||
-        Array.isArray(obj.expenses);
-      if (!hasAnySection) {
-        setRestoreError(t('restoreInvalidFile'));
-        return;
-      }
-
-      setPendingRestore({
-        fileName: file.name,
-        payload: obj,
-        counts: {
-          batches: Array.isArray(obj.batches) ? obj.batches.length : 0,
-          flocks: Array.isArray(obj.flocks) ? obj.flocks.length : 0,
-          eggLogs: Array.isArray(obj.eggLogs) ? obj.eggLogs.length : 0,
-          sales: Array.isArray(obj.sales) ? obj.sales.length : 0,
-          expenses: Array.isArray(obj.expenses) ? obj.expenses.length : 0,
-        },
-      });
-    } catch {
-      setRestoreError(t('restoreInvalidFile'));
-    }
+    await inspectBackupFile(file);
   }
 
   async function handleCreateExpense(e: React.FormEvent) {
@@ -290,6 +339,117 @@ export function AccountsView({
             </div>
           )}
         </div>
+      </div>
+
+      {/* Monthly Expenses by Category Visual Chart (Recharts) */}
+      <div className="bg-white border border-slate-200 rounded-xl p-5 space-y-4">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <div>
+            <h2 className="text-base font-semibold text-slate-900">
+              {t('monthlyExpensesChartTitle')}
+            </h2>
+            <p className="text-xs text-slate-500 mt-0.5">{t('monthlyExpensesChartSubtitle')}</p>
+          </div>
+          {totalExpenses > 0 && (
+            <div className="text-xs font-mono tabular-nums text-slate-600">
+              {t('totalExpense')}:{' '}
+              <strong className="text-slate-900">{formatTaka(totalExpenses)}</strong>
+            </div>
+          )}
+        </div>
+
+        {monthlyExpensesChartData.length === 0 || activeChartCategories.length === 0 ? (
+          <div className="py-10 text-center text-sm text-slate-500">{t('noDataYet')}</div>
+        ) : (
+          <div className="w-full h-72 pt-1">
+            <ResponsiveContainer width="100%" height="100%">
+              <BarChart
+                data={monthlyExpensesChartData}
+                margin={{ top: 8, right: 12, left: 0, bottom: 4 }}
+              >
+                <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#E2E8F0" />
+                <XAxis
+                  dataKey="monthLabel"
+                  tick={{ fill: '#64748B', fontSize: 12 }}
+                  axisLine={{ stroke: '#E2E8F0' }}
+                  tickLine={false}
+                />
+                <YAxis
+                  tickFormatter={(val: number) => `৳${val >= 1000 ? `${Math.round(val / 100) / 10}k` : val}`}
+                  tick={{ fill: '#64748B', fontSize: 11 }}
+                  axisLine={false}
+                  tickLine={false}
+                  width={52}
+                />
+                <Tooltip
+                  cursor={{ fill: '#F1F5F9' }}
+                  content={({ active, payload }) => {
+                    if (!active || !payload || payload.length === 0) return null;
+                    const row = payload[0]?.payload as
+                      | (typeof monthlyExpensesChartData)[number]
+                      | undefined;
+                    if (!row) return null;
+                    return (
+                      <div className="bg-white border border-slate-200 rounded-lg shadow-md p-3 text-xs space-y-1.5 min-w-[180px]">
+                        <div className="font-semibold text-slate-900 border-b border-slate-100 pb-1">
+                          {row.monthLabel}
+                        </div>
+                        {activeChartCategories.map((cat) => {
+                          const val = row[cat];
+                          if (!val) return null;
+                          return (
+                            <div
+                              key={cat}
+                              className="flex items-center justify-between gap-4 font-mono tabular-nums"
+                            >
+                              <span className="inline-flex items-center gap-1.5 font-sans text-slate-600">
+                                <span
+                                  className="w-2.5 h-2.5 rounded-sm shrink-0"
+                                  style={{ backgroundColor: CATEGORY_COLORS[cat] }}
+                                />
+                                {getCategoryLabel(cat)}
+                              </span>
+                              <span className="font-semibold text-slate-900">
+                                {formatTaka(val)}
+                              </span>
+                            </div>
+                          );
+                        })}
+                        <div className="flex items-center justify-between gap-4 pt-1 border-t border-slate-100 font-mono tabular-nums">
+                          <span className="font-sans font-medium text-slate-700">
+                            {t('totalExpense')}
+                          </span>
+                          <span className="font-bold text-slate-900">{formatTaka(row.total)}</span>
+                        </div>
+                      </div>
+                    );
+                  }}
+                />
+                <Legend
+                  wrapperStyle={{ fontSize: '12px', paddingTop: '8px' }}
+                  formatter={(value: string) => (
+                    <span className="text-slate-700">
+                      {getCategoryLabel(value as ExpenseCategory)}
+                    </span>
+                  )}
+                />
+                {activeChartCategories.map((cat, idx) => (
+                  <Bar
+                    key={cat}
+                    dataKey={cat}
+                    name={cat}
+                    stackId="expenses"
+                    fill={CATEGORY_COLORS[cat]}
+                    radius={
+                      idx === activeChartCategories.length - 1 ? [4, 4, 0, 0] : [0, 0, 0, 0]
+                    }
+                    maxBarSize={48}
+                  />
+                ))}
+              </BarChart>
+            </ResponsiveContainer>
+          </div>
+        )}
       </div>
 
       {/* Flock-Wise Profit & Loss Report */}
@@ -593,14 +753,14 @@ export function AccountsView({
             onChange={handleBackupFileChange}
             className="hidden"
           />
-          <a
-            href="/api/export"
-            download="khamaar-ledger-backup.json"
+          <button
+            type="button"
+            onClick={() => void onExportBackup()}
             className="min-h-[40px] px-3.5 py-2 text-xs font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-lg inline-flex items-center gap-1.5 whitespace-nowrap"
           >
             <Download className="w-4 h-4" />
             {t('exportBackup')}
-          </a>
+          </button>
           <button
             type="button"
             onClick={() => {

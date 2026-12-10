@@ -173,6 +173,8 @@ export const translations = {
     description: 'বিবরণ',
     monthlyPnLTitle: 'মাসিক আয় বনাম খরচ',
     expenseBreakdownTitle: 'খাতওয়ারি খরচ বিশ্লেষণ',
+    monthlyExpensesChartTitle: 'মাসিক খাতওয়ারি খরচ চার্ট',
+    monthlyExpensesChartSubtitle: 'ফিড, বিদ্যুৎ, ওষুধ ও অন্যান্য খাতে মাসিক খরচের বিবরণ',
     incomeLabel: 'আয় (নগদ + বাকি)',
     expenseLabel: 'খরচ',
     netLabel: 'লাভ / ক্ষতি',
@@ -202,6 +204,39 @@ export const translations = {
     restoreInvalidFile: 'সঠিক খামার খাতা ব্যাকআপ (JSON) ফাইল নির্বাচন করুন',
     supabaseTipTitle: 'ডেটা ব্যাকআপ ও রিস্টোর',
     supabaseTipBody: 'যেকোনো সময় আপনার সব খামার হিসাব JSON ফাইল হিসেবে ব্যাকআপ ডাউনলোড করে রাখুন। কোনো সমস্যা হলে রিস্টোর বাটনের মাধ্যমে ব্যাকআপ ফাইল ইমপোর্ট করে সব তথ্য ফিরিয়ে আনতে পারবেন।',
+
+    // Quick inline flock actions
+    quickMortalityBtn: 'মৃত্যু',
+    quickExpenseBtn: 'খরচ',
+    flockExpenseTotal: 'মোট খরচ',
+    quickMortalityPrompt: 'কয়টি মারা গেছে?',
+    quickExpenseNotePlaceholder: 'খরচের নোট (ঐচ্ছিক)',
+
+    // Sales auto-deduct
+    saleAutoDeductNote: 'বিক্রি করলে ফ্লকের মোট সংখ্যা থেকে অটো বাদ হবে',
+    saleFlockAvailable: 'ফ্লকে বর্তমান পাখি',
+    saleRemainingAfter: 'বিক্রি শেষে থাকবে',
+    saleExceedsFlockStock: 'নির্বাচিত ফ্লকে পর্যাপ্ত পাখি নেই',
+
+    // App Lock (4-digit PIN)
+    appLockBtn: 'পিন লক',
+    appLockOnBadge: 'পিন চালু',
+    appLockTitle: 'অ্যাপ লক (৪ সংখ্যার পিন)',
+    appLockSubtitle: 'খামারের হিসাব খুলতে আপনার ৪ সংখ্যার পিন দিন',
+    pinUnlockBtn: 'আনলক করুন',
+    pinClearBtn: 'মুছুন',
+    pinSetupTitle: '৪ সংখ্যার পিন সেট করুন',
+    pinSetupDesc: 'অ্যাপ খোলার সময় হিসাব সুরক্ষিত রাখতে একটি ৪ সংখ্যার পিন তৈরি করুন।',
+    pinActiveDesc: 'আপনার অ্যাপে ৪ সংখ্যার পিন লক চালু আছে।',
+    pinCurrentLabel: 'বর্তমান পিন (৪ সংখ্যা)',
+    pinNewLabel: 'নতুন পিন (৪ সংখ্যা)',
+    pinConfirmLabel: 'পিন নিশ্চিত করুন',
+    pinDigitsError: 'অবশ্যই ৪ সংখ্যার (০-৯) পিন দিন',
+    pinMismatchError: 'দুটি পিন এক রকম হয়নি',
+    pinEnableBtn: 'পিন লক চালু করুন',
+    pinChangeBtn: 'পিন পরিবর্তন করুন',
+    pinDisableBtn: 'পিন লক বন্ধ করুন',
+    pinLockNowBtn: 'এখনই লক করুন',
   },
   en: {
     brandName: 'Khamaar Ledger',
@@ -368,6 +403,8 @@ export const translations = {
     description: 'Description',
     monthlyPnLTitle: 'Monthly Income vs. Expenses',
     expenseBreakdownTitle: 'Expense Breakdown by Category',
+    monthlyExpensesChartTitle: 'Monthly Expenses by Category',
+    monthlyExpensesChartSubtitle: 'Monthly spending breakdown across feed, electricity, medicine, and other categories',
     incomeLabel: 'Sales',
     expenseLabel: 'Expenses',
     netLabel: 'Net Profit',
@@ -397,6 +434,39 @@ export const translations = {
     restoreInvalidFile: 'Please select a valid Khamaar Ledger JSON backup file',
     supabaseTipTitle: 'Data Backup & Restore',
     supabaseTipBody: 'Download your complete farm ledger as a JSON backup anytime. If anything goes wrong, import your saved JSON backup file to restore all records.',
+
+    // Quick inline flock actions
+    quickMortalityBtn: 'Mortality',
+    quickExpenseBtn: 'Expense',
+    flockExpenseTotal: 'Total Spent',
+    quickMortalityPrompt: 'How many died?',
+    quickExpenseNotePlaceholder: 'Expense note (optional)',
+
+    // Sales auto-deduct
+    saleAutoDeductNote: 'Automatically deducts from flock bird count',
+    saleFlockAvailable: 'Available in flock',
+    saleRemainingAfter: 'Remaining after sale',
+    saleExceedsFlockStock: 'Not enough live birds in selected flock',
+
+    // App Lock (4-digit PIN)
+    appLockBtn: 'PIN Lock',
+    appLockOnBadge: 'PIN On',
+    appLockTitle: 'App Lock (4-Digit PIN)',
+    appLockSubtitle: 'Enter your 4-digit PIN to open Khamaar Ledger',
+    pinUnlockBtn: 'Unlock',
+    pinClearBtn: 'Clear',
+    pinSetupTitle: 'Set 4-Digit PIN Lock',
+    pinSetupDesc: 'Protect your farm accounts with a 4-digit numeric PIN at startup.',
+    pinActiveDesc: '4-digit PIN protection is currently enabled.',
+    pinCurrentLabel: 'Current PIN (4 digits)',
+    pinNewLabel: 'New PIN (4 digits)',
+    pinConfirmLabel: 'Confirm PIN',
+    pinDigitsError: 'Please enter a valid 4-digit PIN (0-9)',
+    pinMismatchError: 'PIN entries do not match',
+    pinEnableBtn: 'Enable PIN Lock',
+    pinChangeBtn: 'Change PIN',
+    pinDisableBtn: 'Disable PIN Lock',
+    pinLockNowBtn: 'Lock App Now',
   },
 } as const;
 

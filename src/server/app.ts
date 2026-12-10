@@ -1,20 +1,135 @@
+import crypto from 'node:crypto';
 import express from 'express';
 import {
   clearAllFarmData,
+  deleteAppSetting,
   ensureDatabaseReady,
   getActiveIncubatorEggs,
+  getAppSetting,
   getDbExecutor,
   getFarmStateSnapshot,
   INCUBATOR_MAX_CAPACITY,
   isPostgresEnabled,
   restoreFarmDataFromBackup,
   seedDemoFarmData,
+  setAppSetting,
   withTransaction,
-} from './db';
+} from './db.js';
 
 const app = express();
 app.disable('x-powered-by');
 app.use(express.json({ limit: '5mb' }));
+
+const PIN_HASH_KEY = 'app_pin_hash';
+const PIN_VERSION_KEY = 'app_pin_version';
+const EPHEMERAL_SECRET = crypto.randomBytes(32);
+const SESSION_TTL_MS = 24 * 60 * 60 * 1000;
+const unlockAttempts = new Map<string, { fails: number; lockedUntil: number }>();
+
+function getSessionSecret(): Buffer {
+  const envSecret = process.env.APP_SESSION_SECRET?.trim();
+  if (envSecret) {
+    return crypto.createHash('sha256').update(envSecret).digest();
+  }
+  return EPHEMERAL_SECRET;
+}
+
+function isValidPinFormat(pin: unknown): pin is string {
+  return typeof pin === 'string' && /^\d{4}$/.test(pin);
+}
+
+function hashPin(pin: string): string {
+  const salt = crypto.randomBytes(16).toString('hex');
+  const derived = crypto.scryptSync(pin, salt, 32).toString('hex');
+  return `scrypt:${salt}:${derived}`;
+}
+
+function verifyPinHash(pin: string, stored: string): boolean {
+  const parts = stored.split(':');
+  if (parts.length !== 3 || parts[0] !== 'scrypt') return false;
+  const [, salt, expectedHex] = parts;
+  if (!salt || !expectedHex) return false;
+  try {
+    const derived = crypto.scryptSync(pin, salt, 32);
+    const expected = Buffer.from(expectedHex, 'hex');
+    if (derived.length !== expected.length) return false;
+    return crypto.timingSafeEqual(derived, expected);
+  } catch {
+    return false;
+  }
+}
+
+async function getPinVersion(): Promise<number> {
+  const raw = await getAppSetting(PIN_VERSION_KEY);
+  const parsed = Number(raw);
+  return Number.isFinite(parsed) && parsed >= 1 ? Math.trunc(parsed) : 1;
+}
+
+async function bumpPinVersion(): Promise<number> {
+  const next = (await getPinVersion()) + 1;
+  await setAppSetting(PIN_VERSION_KEY, String(next));
+  return next;
+}
+
+function signSessionToken(version: number): string {
+  const now = Date.now();
+  const payloadB64 = Buffer.from(
+    JSON.stringify({ v: version, iat: now, exp: now + SESSION_TTL_MS })
+  ).toString('base64url');
+  const sig = crypto.createHmac('sha256', getSessionSecret()).update(payloadB64).digest('base64url');
+  return `${payloadB64}.${sig}`;
+}
+
+function verifySessionTokenFormat(token: string, currentVersion: number): boolean {
+  const parts = token.split('.');
+  if (parts.length !== 2) return false;
+  const [payloadB64, sigB64] = parts;
+  if (!payloadB64 || !sigB64) return false;
+  try {
+    const expectedSig = crypto
+      .createHmac('sha256', getSessionSecret())
+      .update(payloadB64)
+      .digest('base64url');
+    const a = Buffer.from(sigB64);
+    const b = Buffer.from(expectedSig);
+    if (a.length !== b.length || !crypto.timingSafeEqual(a, b)) return false;
+
+    const payload = JSON.parse(Buffer.from(payloadB64, 'base64url').toString('utf8')) as {
+      v?: unknown;
+      exp?: unknown;
+    };
+    if (typeof payload.v !== 'number' || typeof payload.exp !== 'number') return false;
+    if (payload.v !== currentVersion) return false;
+    return Date.now() < payload.exp;
+  } catch {
+    return false;
+  }
+}
+
+async function getLockAuthState(req: express.Request): Promise<{ pinEnabled: boolean; unlocked: boolean }> {
+  const storedHash = await getAppSetting(PIN_HASH_KEY);
+  if (!storedHash) {
+    return { pinEnabled: false, unlocked: true };
+  }
+  const authHeader = req.headers.authorization;
+  if (typeof authHeader !== 'string' || !authHeader.startsWith('Bearer ')) {
+    return { pinEnabled: true, unlocked: false };
+  }
+  const token = authHeader.slice(7).trim();
+  const version = await getPinVersion();
+  return {
+    pinEnabled: true,
+    unlocked: verifySessionTokenFormat(token, version),
+  };
+}
+
+function getClientAttemptKey(req: express.Request): string {
+  return req.ip || 'local';
+}
+
+class ValidationError extends Error {
+  statusCode = 400;
+}
 
 function toInt(value: unknown, fallback = 0): number {
   const n = Number(value);
@@ -38,6 +153,11 @@ function todayDateStr(): string {
   return `${y}-${m}-${day}`;
 }
 
+function sanitizeDbErrorMessage(err: unknown): string {
+  const raw = err instanceof Error ? err.message : String(err ?? 'Unknown database error');
+  return raw.replace(/postgres(?:ql)?:\/\/\S+/gi, '[DATABASE_URI]');
+}
+
 app.use('/api', async (_req, res, next) => {
   try {
     await ensureDatabaseReady();
@@ -45,7 +165,9 @@ app.use('/api', async (_req, res, next) => {
   } catch (err) {
     console.error('Database initialization error:', err);
     res.status(500).json({
-      error: 'Database connection failed. Verify DATABASE_URL uses the Supabase Pooler URI.',
+      error: isPostgresEnabled()
+        ? `Supabase PostgreSQL connection failed: ${sanitizeDbErrorMessage(err)}`
+        : 'Database not configured. Connect Supabase (POSTGRES_URL / DATABASE_URL) in Vercel Environment Variables.',
     });
   }
 });
@@ -60,7 +182,149 @@ app.get('/api/health', async (_req, res) => {
     });
   } catch (err) {
     console.error('Health check failed:', err);
-    res.status(500).json({ ok: false, error: 'Database health check failed' });
+    res.status(500).json({
+      ok: false,
+      storage: isPostgresEnabled() ? 'postgres' : 'sqlite',
+      error: `Database health check failed: ${sanitizeDbErrorMessage(err)}`,
+    });
+  }
+});
+
+// App Lock (4-digit PIN) Public Routes
+app.get('/api/lock/status', async (req, res) => {
+  try {
+    res.json(await getLockAuthState(req));
+  } catch (err) {
+    console.error('Failed to read lock status:', err);
+    res.status(500).json({ error: 'Failed to check lock status' });
+  }
+});
+
+app.post('/api/lock/setup', async (req, res) => {
+  try {
+    const existingHash = await getAppSetting(PIN_HASH_KEY);
+    if (existingHash) {
+      return res.status(403).json({ error: 'PIN lock is already configured. Unlock first to update it.' });
+    }
+    const pin = req.body?.pin;
+    if (!isValidPinFormat(pin)) {
+      return res.status(400).json({ error: 'PIN must be exactly 4 digits (0-9).' });
+    }
+    await setAppSetting(PIN_HASH_KEY, hashPin(pin));
+    const version = await bumpPinVersion();
+    const token = signSessionToken(version);
+    res.status(201).json({ pinEnabled: true, unlocked: true, token });
+  } catch (err) {
+    console.error('Failed to set up PIN lock:', err);
+    res.status(500).json({ error: 'Failed to set up PIN lock' });
+  }
+});
+
+app.post('/api/lock/unlock', async (req, res) => {
+  try {
+    const storedHash = await getAppSetting(PIN_HASH_KEY);
+    if (!storedHash) {
+      return res.json({ pinEnabled: false, unlocked: true, token: null });
+    }
+
+    const clientKey = getClientAttemptKey(req);
+    const attempt = unlockAttempts.get(clientKey);
+    if (attempt && attempt.lockedUntil > Date.now()) {
+      const retryAfter = Math.max(1, Math.ceil((attempt.lockedUntil - Date.now()) / 1000));
+      return res.status(429).json({
+        error: `Too many wrong attempts. Try again in ${retryAfter}s.`,
+        retryAfterSeconds: retryAfter,
+      });
+    }
+
+    const pin = req.body?.pin;
+    if (!isValidPinFormat(pin) || !verifyPinHash(pin, storedHash)) {
+      const nextFails = (attempt?.fails ?? 0) + 1;
+      if (nextFails >= 5) {
+        unlockAttempts.set(clientKey, { fails: 0, lockedUntil: Date.now() + 60_000 });
+        return res.status(429).json({
+          error: 'Too many wrong attempts. Try again in 60s.',
+          retryAfterSeconds: 60,
+        });
+      }
+      unlockAttempts.set(clientKey, { fails: nextFails, lockedUntil: 0 });
+      return res.status(401).json({ error: 'Incorrect 4-digit PIN.' });
+    }
+
+    unlockAttempts.delete(clientKey);
+    const version = await getPinVersion();
+    const token = signSessionToken(version);
+    res.json({ pinEnabled: true, unlocked: true, token });
+  } catch (err) {
+    console.error('Failed to unlock app:', err);
+    res.status(500).json({ error: 'Failed to verify PIN' });
+  }
+});
+
+// Enforce Bearer session token on all protected routes when PIN lock is enabled
+app.use('/api', async (req, res, next) => {
+  try {
+    const state = await getLockAuthState(req);
+    if (state.pinEnabled && !state.unlocked) {
+      return res.status(401).json({ error: 'App is locked. Please enter your 4-digit PIN.' });
+    }
+    next();
+  } catch (err) {
+    console.error('Auth guard error:', err);
+    res.status(500).json({ error: 'Authorization check failed' });
+  }
+});
+
+app.post('/api/lock/change', async (req, res) => {
+  try {
+    const storedHash = await getAppSetting(PIN_HASH_KEY);
+    const currentPin = req.body?.currentPin;
+    const newPin = req.body?.newPin;
+
+    if (!isValidPinFormat(newPin)) {
+      return res.status(400).json({ error: 'New PIN must be exactly 4 digits (0-9).' });
+    }
+    if (storedHash) {
+      if (!isValidPinFormat(currentPin) || !verifyPinHash(currentPin, storedHash)) {
+        return res.status(401).json({ error: 'Current 4-digit PIN is incorrect.' });
+      }
+    }
+
+    await setAppSetting(PIN_HASH_KEY, hashPin(newPin));
+    const version = await bumpPinVersion();
+    const token = signSessionToken(version);
+    res.json({ pinEnabled: true, unlocked: true, token });
+  } catch (err) {
+    console.error('Failed to change PIN:', err);
+    res.status(500).json({ error: 'Failed to change PIN' });
+  }
+});
+
+app.post('/api/lock/disable', async (req, res) => {
+  try {
+    const storedHash = await getAppSetting(PIN_HASH_KEY);
+    if (storedHash) {
+      const currentPin = req.body?.currentPin;
+      if (!isValidPinFormat(currentPin) || !verifyPinHash(currentPin, storedHash)) {
+        return res.status(401).json({ error: 'Current 4-digit PIN is incorrect.' });
+      }
+    }
+    await deleteAppSetting(PIN_HASH_KEY);
+    await bumpPinVersion();
+    res.json({ pinEnabled: false, unlocked: true });
+  } catch (err) {
+    console.error('Failed to disable PIN:', err);
+    res.status(500).json({ error: 'Failed to disable PIN lock' });
+  }
+});
+
+app.post('/api/lock/logout', async (_req, res) => {
+  try {
+    await bumpPinVersion();
+    res.json({ ok: true });
+  } catch (err) {
+    console.error('Failed to lock session:', err);
+    res.status(500).json({ error: 'Failed to lock session' });
   }
 });
 
@@ -297,7 +561,7 @@ app.patch('/api/flocks/:id', async (req, res) => {
     const stage = ['brooder', 'grower', 'mother_flock'].includes(body.stage)
       ? body.stage
       : String(existing.stage);
-    const status = ['active', 'sold_out'].includes(body.status) ? body.status : String(existing.status);
+    let status = ['active', 'sold_out'].includes(body.status) ? body.status : String(existing.status);
     const startDate = isValidDateStr(body.startDate)
       ? body.startDate
       : String(existing.start_date).slice(0, 10);
@@ -310,14 +574,27 @@ app.patch('/api/flocks/:id', async (req, res) => {
     let maleCount = Math.max(0, toInt(body.maleCount, Number(existing.male_count)));
     let mortalityCount = Math.max(0, toInt(body.mortalityCount, Number(existing.mortality_count)));
 
-    const addMortalityFemale = Math.max(0, toInt(body.addMortalityFemale, 0));
-    const addMortalityMale = Math.max(0, toInt(body.addMortalityMale, 0));
-    if (addMortalityFemale > 0 || addMortalityMale > 0) {
-      const lostF = Math.min(femaleCount, addMortalityFemale);
-      const lostM = Math.min(maleCount, addMortalityMale);
+    const addMortalityTotal = Math.max(0, toInt(body.addMortalityTotal, 0));
+    if (addMortalityTotal > 0) {
+      const lostF = Math.min(femaleCount, addMortalityTotal);
+      const lostM = Math.min(maleCount, addMortalityTotal - lostF);
       femaleCount -= lostF;
       maleCount -= lostM;
       mortalityCount += lostF + lostM;
+    } else {
+      const addMortalityFemale = Math.max(0, toInt(body.addMortalityFemale, 0));
+      const addMortalityMale = Math.max(0, toInt(body.addMortalityMale, 0));
+      if (addMortalityFemale > 0 || addMortalityMale > 0) {
+        const lostF = Math.min(femaleCount, addMortalityFemale);
+        const lostM = Math.min(maleCount, addMortalityMale);
+        femaleCount -= lostF;
+        maleCount -= lostM;
+        mortalityCount += lostF + lostM;
+      }
+    }
+
+    if (femaleCount + maleCount === 0 && !['active', 'sold_out'].includes(body.status)) {
+      status = 'sold_out';
     }
 
     await db.run(
@@ -417,6 +694,38 @@ app.post('/api/sales', async (req, res) => {
     const notes = typeof body.notes === 'string' ? body.notes.trim().slice(0, 400) : '';
 
     await withTransaction(async (tx) => {
+      if (flockId !== null) {
+        const flock = await tx.get(
+          `SELECT id, female_count, male_count, status FROM flocks WHERE id = ?`,
+          [flockId]
+        );
+        if (!flock) {
+          throw new ValidationError('Selected flock was not found.');
+        }
+
+        if (itemType !== 'table_egg') {
+          const curFemale = Math.max(0, Number(flock.female_count));
+          const curMale = Math.max(0, Number(flock.male_count));
+          const available = curFemale + curMale;
+          if (quantity > available) {
+            throw new ValidationError(
+              `Not enough live birds in the selected flock (${available} available, ${quantity} requested).`
+            );
+          }
+
+          const deductFemale = Math.min(curFemale, quantity);
+          const deductMale = Math.min(curMale, quantity - deductFemale);
+          const nextFemale = curFemale - deductFemale;
+          const nextMale = curMale - deductMale;
+          const nextStatus = nextFemale + nextMale === 0 ? 'sold_out' : String(flock.status);
+
+          await tx.run(
+            `UPDATE flocks SET female_count = ?, male_count = ?, status = ? WHERE id = ?`,
+            [nextFemale, nextMale, nextStatus, flockId]
+          );
+        }
+      }
+
       const saleId = await tx.insert(
         `INSERT INTO chick_sales
           (batch_id, flock_id, buyer_name, buyer_phone, item_type, quantity, unit_price, total_amount, paid_amount, sale_date, notes)
@@ -446,6 +755,9 @@ app.post('/api/sales', async (req, res) => {
 
     res.status(201).json(await getFarmStateSnapshot());
   } catch (err) {
+    if (err instanceof ValidationError) {
+      return res.status(err.statusCode).json({ error: err.message });
+    }
     console.error('Failed to record sale:', err);
     res.status(500).json({ error: 'Failed to record sale' });
   }
@@ -492,8 +804,27 @@ app.post('/api/sales/:id/payments', async (req, res) => {
 app.delete('/api/sales/:id', async (req, res) => {
   try {
     const id = toInt(req.params.id, 0);
-    const db = await getDbExecutor();
-    await db.run(`DELETE FROM chick_sales WHERE id = ?`, [id]);
+    await withTransaction(async (tx) => {
+      const sale = await tx.get(
+        `SELECT id, flock_id, item_type, quantity FROM chick_sales WHERE id = ?`,
+        [id]
+      );
+      await tx.run(`DELETE FROM chick_sales WHERE id = ?`, [id]);
+
+      if (sale && sale.flock_id != null && String(sale.item_type) !== 'table_egg') {
+        const flockId = Number(sale.flock_id);
+        const qty = Math.max(0, Number(sale.quantity));
+        if (qty > 0) {
+          const flock = await tx.get(`SELECT id FROM flocks WHERE id = ?`, [flockId]);
+          if (flock) {
+            await tx.run(
+              `UPDATE flocks SET female_count = female_count + ?, status = 'active' WHERE id = ?`,
+              [qty, flockId]
+            );
+          }
+        }
+      }
+    });
     res.json(await getFarmStateSnapshot());
   } catch (err) {
     console.error('Failed to delete sale:', err);

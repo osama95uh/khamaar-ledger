@@ -2,7 +2,7 @@ import 'dotenv/config';
 import express from 'express';
 import fs from 'node:fs';
 import path from 'node:path';
-import app from './src/server/app';
+import app from './src/server/app.js';
 
 async function startServer() {
   const portArgIdx = process.argv.indexOf('--port');
@@ -24,7 +24,19 @@ async function startServer() {
   } else {
     const distDir = path.resolve(process.cwd(), 'dist');
     if (fs.existsSync(distDir)) {
-      app.use(express.static(distDir));
+      app.use(
+        express.static(distDir, {
+          setHeaders(res, filePath) {
+            if (filePath.endsWith('manifest.webmanifest')) {
+              res.setHeader('Content-Type', 'application/manifest+json; charset=utf-8');
+              res.setHeader('Access-Control-Allow-Origin', '*');
+              res.setHeader('Cache-Control', 'public, max-age=0, must-revalidate');
+            } else if (filePath.endsWith('sw.js')) {
+              res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate');
+            }
+          },
+        })
+      );
       app.get('*', (_req, res) => {
         res.sendFile(path.join(distDir, 'index.html'));
       });

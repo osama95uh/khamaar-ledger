@@ -1,16 +1,18 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { ArrowUpRight, Egg, Plus, Skull, Trash2 } from 'lucide-react';
+import { ArrowUpRight, Egg, Plus, Receipt, Skull, Trash2, X } from 'lucide-react';
 import type { Lang, TranslationKey } from '../i18n/translations.ts';
 import {
   addDaysISO,
   daysElapsed,
   formatDateShort,
+  formatTaka,
   todayISO,
   weeksElapsed,
 } from '../lib/farmCalculations.ts';
 import type {
   AcquisitionType,
   BirdSpecies,
+  ExpenseCategory,
   FarmStateSnapshot,
   Flock,
   FlockStage,
@@ -30,6 +32,7 @@ interface FlocksViewProps {
   onDeleteFlock: (id: number) => Promise<void>;
   onCreateEggLog: (payload: Record<string, unknown>) => Promise<void>;
   onDeleteEggLog: (id: number) => Promise<void>;
+  onCreateExpense: (payload: Record<string, unknown>) => Promise<void>;
 }
 
 export function FlocksView({
@@ -45,6 +48,7 @@ export function FlocksView({
   onDeleteFlock,
   onCreateEggLog,
   onDeleteEggLog,
+  onCreateExpense,
 }: FlocksViewProps) {
   const [filter, setFilter] = useState<'all' | 'mother_flock' | 'young' | 'duck'>('all');
 
@@ -102,6 +106,28 @@ export function FlocksView({
   const [confirmDeleteFlock, setConfirmDeleteFlock] = useState<Flock | null>(null);
   const [confirmDeleteEggLogId, setConfirmDeleteEggLogId] = useState<number | null>(null);
 
+  // Quick Inline Card Actions (No Modal)
+  const [quickPanel, setQuickPanel] = useState<{
+    flockId: number;
+    mode: 'mortality' | 'expense';
+  } | null>(null);
+  const [quickMortInput, setQuickMortInput] = useState('1');
+  const [quickExpCategory, setQuickExpCategory] = useState<ExpenseCategory>('feed');
+  const [quickExpAmount, setQuickExpAmount] = useState('');
+  const [quickExpDesc, setQuickExpDesc] = useState('');
+  const [quickBusyFlockId, setQuickBusyFlockId] = useState<number | null>(null);
+  const [quickError, setQuickError] = useState('');
+
+  const flockExpenseTotals = useMemo(() => {
+    const map = new Map<number, number>();
+    for (const exp of data.expenses) {
+      if (exp.flockId) {
+        map.set(exp.flockId, (map.get(exp.flockId) ?? 0) + exp.amount);
+      }
+    }
+    return map;
+  }, [data.expenses]);
+
   const filteredFlocks = useMemo(() => {
     return data.flocks.filter((f) => {
       if (filter === 'mother_flock') return f.stage === 'mother_flock';
@@ -110,6 +136,69 @@ export function FlocksView({
       return true;
     });
   }, [data.flocks, filter]);
+
+  function toggleQuickPanel(flockId: number, mode: 'mortality' | 'expense') {
+    setQuickError('');
+    setQuickPanel((cur) => {
+      if (cur && cur.flockId === flockId && cur.mode === mode) {
+        return null;
+      }
+      if (mode === 'mortality') {
+        setQuickMortInput('1');
+      } else {
+        setQuickExpCategory('feed');
+        setQuickExpAmount('');
+        setQuickExpDesc('');
+      }
+      return { flockId, mode };
+    });
+  }
+
+  async function submitQuickMortality(flock: Flock, count: number) {
+    const alive = flock.femaleCount + flock.maleCount;
+    const clamped = Math.max(0, Math.min(alive, Math.trunc(count)));
+    if (clamped <= 0) {
+      setQuickError(lang === 'bn' ? 'সঠিক মৃত্যু সংখ্যা দিন' : 'Enter a valid mortality count');
+      return;
+    }
+    setQuickError('');
+    setQuickBusyFlockId(flock.id);
+    try {
+      await onUpdateFlock(flock.id, { addMortalityTotal: clamped });
+      setQuickPanel(null);
+    } catch (err) {
+      setQuickError(err instanceof Error ? err.message : 'Failed to update mortality');
+    } finally {
+      setQuickBusyFlockId(null);
+    }
+  }
+
+  async function submitQuickExpense(e: React.FormEvent, flockId: number) {
+    e.preventDefault();
+    const amt = Number(quickExpAmount);
+    if (!Number.isFinite(amt) || amt <= 0) {
+      setQuickError(lang === 'bn' ? 'সঠিক টাকার পরিমাণ লিখুন' : 'Enter a valid expense amount');
+      return;
+    }
+    setQuickError('');
+    setQuickBusyFlockId(flockId);
+    try {
+      await onCreateExpense({
+        category: quickExpCategory,
+        amount: amt,
+        expenseDate: todayISO(),
+        flockId,
+        description: quickExpDesc.trim(),
+      });
+      setQuickExpAmount('');
+      setQuickExpDesc('');
+      setQuickPanel(null);
+    } catch (err) {
+      setQuickError(err instanceof Error ? err.message : 'Failed to save expense');
+    } finally {
+      setQuickBusyFlockId(null);
+    }
+  }
 
   function getSpeciesText(s: BirdSpecies) {
     if (s === 'duck') return t('speciesDuck');
@@ -426,31 +515,171 @@ export function FlocksView({
 
                 <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-100">
                   <span className="text-xs text-slate-500 font-mono tabular-nums">
-                    {t('mortalityCount')}: {flock.mortalityCount} ·{' '}
+                    {t('flockExpenseTotal')}: {formatTaka(flockExpenseTotals.get(flock.id) ?? 0)} ·{' '}
                     {flock.acquisitionType === 'purchased'
                       ? t('acquiredPurchased')
                       : t('acquiredHatched')}
                   </span>
 
-                  <div className="flex items-center gap-2">
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <button
+                      type="button"
+                      disabled={totalAlive <= 0 || quickBusyFlockId === flock.id}
+                      onClick={() => toggleQuickPanel(flock.id, 'mortality')}
+                      className={`min-h-[36px] px-2.5 py-1.5 text-xs font-medium rounded-lg border transition-colors inline-flex items-center gap-1 whitespace-nowrap disabled:opacity-40 ${
+                        quickPanel?.flockId === flock.id && quickPanel.mode === 'mortality'
+                          ? 'bg-red-50 text-red-700 border-red-200'
+                          : 'bg-white text-slate-700 border-slate-200 hover:bg-red-50 hover:text-red-700 hover:border-red-200'
+                      }`}
+                    >
+                      <Skull className="w-3.5 h-3.5" />
+                      {t('quickMortalityBtn')}
+                    </button>
+                    <button
+                      type="button"
+                      disabled={quickBusyFlockId === flock.id}
+                      onClick={() => toggleQuickPanel(flock.id, 'expense')}
+                      className={`min-h-[36px] px-2.5 py-1.5 text-xs font-medium rounded-lg border transition-colors inline-flex items-center gap-1 whitespace-nowrap disabled:opacity-40 ${
+                        quickPanel?.flockId === flock.id && quickPanel.mode === 'expense'
+                          ? 'bg-amber-50 text-amber-800 border-amber-200'
+                          : 'bg-white text-slate-700 border-slate-200 hover:bg-amber-50 hover:text-amber-800 hover:border-amber-200'
+                      }`}
+                    >
+                      <Receipt className="w-3.5 h-3.5" />
+                      {t('quickExpenseBtn')}
+                    </button>
                     <button
                       type="button"
                       onClick={() => openEditModal(flock)}
-                      className="min-h-[38px] px-3 py-1.5 text-xs font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-lg transition-colors inline-flex items-center gap-1 whitespace-nowrap"
+                      className="min-h-[36px] px-2.5 py-1.5 text-xs font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-lg transition-colors inline-flex items-center gap-1 whitespace-nowrap"
                     >
                       <ArrowUpRight className="w-3.5 h-3.5" />
-                      {t('promoteStage')} / <Skull className="w-3 h-3" />
+                      {t('promoteStage')}
                     </button>
                     <button
                       type="button"
                       onClick={() => openEggModalForFlock(flock.id)}
-                      className="min-h-[38px] px-3 py-1.5 text-xs font-medium text-emerald-800 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 rounded-lg transition-colors inline-flex items-center gap-1 whitespace-nowrap"
+                      className="min-h-[36px] px-2.5 py-1.5 text-xs font-medium text-emerald-800 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 rounded-lg transition-colors inline-flex items-center gap-1 whitespace-nowrap"
                     >
                       <Egg className="w-3.5 h-3.5" />
                       {t('quickLogEggs')}
                     </button>
                   </div>
                 </div>
+
+                {/* Inline Quick Mortality Strip (No Modal) */}
+                {quickPanel?.flockId === flock.id && quickPanel.mode === 'mortality' && (
+                  <div className="bg-red-50/70 border border-red-200 rounded-lg p-3 space-y-2.5">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-xs font-medium text-red-900">
+                        {t('quickMortalityPrompt')} ({lang === 'bn' ? 'বর্তমান' : 'Alive'}:{' '}
+                        <span className="font-mono">{totalAlive}</span>)
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => setQuickPanel(null)}
+                        aria-label={t('close')}
+                        className="p-1 text-red-700 hover:bg-red-100 rounded"
+                      >
+                        <X className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+                    <div className="flex flex-wrap items-center gap-2">
+                      {[1, 2, 5].map((preset) => (
+                        <button
+                          key={preset}
+                          type="button"
+                          disabled={totalAlive < preset || quickBusyFlockId === flock.id}
+                          onClick={() => void submitQuickMortality(flock, preset)}
+                          className="min-h-[36px] px-3 py-1.5 text-xs font-mono font-semibold bg-white hover:bg-red-100 text-red-800 border border-red-200 rounded-md disabled:opacity-40"
+                        >
+                          +{preset}
+                        </button>
+                      ))}
+                      <div className="flex items-center gap-1.5 ml-auto">
+                        <input
+                          type="number"
+                          min={1}
+                          max={totalAlive}
+                          value={quickMortInput}
+                          onChange={(e) => setQuickMortInput(e.target.value)}
+                          className="w-16 h-9 px-2 bg-white border border-red-200 rounded-md text-xs font-mono tabular-nums text-center focus:outline-none focus:ring-2 focus:ring-red-500"
+                        />
+                        <button
+                          type="button"
+                          disabled={quickBusyFlockId === flock.id}
+                          onClick={() => void submitQuickMortality(flock, Number(quickMortInput) || 0)}
+                          className="min-h-[36px] px-3 py-1.5 text-xs font-medium text-white bg-red-600 hover:bg-red-700 disabled:opacity-50 rounded-md"
+                        >
+                          {quickBusyFlockId === flock.id ? t('saving') : t('save')}
+                        </button>
+                      </div>
+                    </div>
+                    {quickError && <p className="text-xs font-medium text-red-700">{quickError}</p>}
+                  </div>
+                )}
+
+                {/* Inline Direct Expense Strip (No Modal) */}
+                {quickPanel?.flockId === flock.id && quickPanel.mode === 'expense' && (
+                  <form
+                    onSubmit={(e) => void submitQuickExpense(e, flock.id)}
+                    className="bg-amber-50/70 border border-amber-200 rounded-lg p-3 space-y-2.5"
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-xs font-medium text-amber-900">
+                        {t('addExpenseBtn')} · {flock.name}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => setQuickPanel(null)}
+                        aria-label={t('close')}
+                        className="p-1 text-amber-800 hover:bg-amber-100 rounded"
+                      >
+                        <X className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                      <select
+                        value={quickExpCategory}
+                        onChange={(e) => setQuickExpCategory(e.target.value as ExpenseCategory)}
+                        className="h-9 px-2.5 bg-white border border-amber-200 rounded-md text-xs focus:outline-none focus:ring-2 focus:ring-amber-500"
+                      >
+                        <option value="feed">{t('catFeed')}</option>
+                        <option value="medicine">{t('catMedicine')}</option>
+                        <option value="electricity">{t('catElectricity')}</option>
+                        <option value="bird_purchase">{t('catBirdPurchase')}</option>
+                        <option value="other">{t('catOther')}</option>
+                      </select>
+                      <input
+                        type="number"
+                        min={1}
+                        step="1"
+                        required
+                        placeholder={t('amountTaka')}
+                        value={quickExpAmount}
+                        onChange={(e) => setQuickExpAmount(e.target.value)}
+                        className="h-9 px-2.5 bg-white border border-amber-200 rounded-md text-xs font-mono tabular-nums focus:outline-none focus:ring-2 focus:ring-amber-500"
+                      />
+                      <input
+                        type="text"
+                        placeholder={t('quickExpenseNotePlaceholder')}
+                        value={quickExpDesc}
+                        onChange={(e) => setQuickExpDesc(e.target.value)}
+                        className="h-9 px-2.5 bg-white border border-amber-200 rounded-md text-xs focus:outline-none focus:ring-2 focus:ring-amber-500"
+                      />
+                    </div>
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="text-xs font-medium text-red-700">{quickError}</div>
+                      <button
+                        type="submit"
+                        disabled={quickBusyFlockId === flock.id}
+                        className="min-h-[34px] px-3.5 py-1 text-xs font-medium text-white bg-emerald-700 hover:bg-emerald-800 disabled:opacity-50 rounded-md"
+                      >
+                        {quickBusyFlockId === flock.id ? t('saving') : t('save')}
+                      </button>
+                    </div>
+                  </form>
+                )}
               </div>
             );
           })}

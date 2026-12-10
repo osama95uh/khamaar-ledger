@@ -69,6 +69,16 @@ export function SalesView({
   }, [data.sales, statusFilter, searchQuery]);
 
   const computedTotal = Math.max(0, (Number(quantity) || 0) * (Number(unitPrice) || 0));
+  const selectedFlock = useMemo(
+    () => (flockId ? data.flocks.find((f) => f.id === Number(flockId)) : undefined),
+    [data.flocks, flockId]
+  );
+  const selectedFlockAvailable = selectedFlock
+    ? selectedFlock.femaleCount + selectedFlock.maleCount
+    : 0;
+  const qtyNum = Math.max(0, Math.trunc(Number(quantity) || 0));
+  const autoDeductApplies = Boolean(selectedFlock && itemType !== 'table_egg');
+  const exceedsFlockStock = autoDeductApplies && qtyNum > selectedFlockAvailable;
 
   function getItemLabel(type: SaleItemType) {
     if (type === 'duckling') return t('itemDuckling');
@@ -93,6 +103,10 @@ export function SalesView({
       return;
     }
     const qty = Math.max(1, Number(quantity) || 0);
+    if (exceedsFlockStock) {
+      setSaleError(`${t('saleExceedsFlockStock')} (${selectedFlockAvailable})`);
+      return;
+    }
     const price = Math.max(0, Number(unitPrice) || 0);
     const total = Math.round(qty * price * 100) / 100;
     const paid = paidAmount.trim() === '' ? total : Math.max(0, Number(paidAmount) || 0);
@@ -443,6 +457,22 @@ export function SalesView({
               </select>
             </div>
           </div>
+
+          {autoDeductApplies && selectedFlock && (
+            <div
+              className={`rounded-lg px-3 py-2 text-xs border flex flex-wrap items-center justify-between gap-2 ${
+                exceedsFlockStock
+                  ? 'bg-red-50 border-red-200 text-red-700'
+                  : 'bg-emerald-50 border-emerald-200 text-emerald-900'
+              }`}
+            >
+              <span>{t('saleAutoDeductNote')}</span>
+              <span className="font-mono tabular-nums font-medium">
+                {t('saleFlockAvailable')}: {selectedFlockAvailable} → {t('saleRemainingAfter')}:{' '}
+                {Math.max(0, selectedFlockAvailable - qtyNum)}
+              </span>
+            </div>
+          )}
 
           {data.batches.length > 0 && (
             <div>

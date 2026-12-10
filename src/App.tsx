@@ -3,18 +3,22 @@ import {
   Banknote,
   Bird,
   LayoutDashboard,
+  Lock,
   Receipt,
+  ShieldCheck,
   Thermometer,
 } from 'lucide-react';
 import { AccountsView } from './components/AccountsView.tsx';
+import { AppLockScreen } from './components/AppLockScreen.tsx';
 import { FlocksView } from './components/FlocksView.tsx';
 import { IncubatorView } from './components/IncubatorView.tsx';
 import { OfflineIndicator } from './components/OfflineIndicator.tsx';
 import { type ActiveTab, OverviewView } from './components/OverviewView.tsx';
+import { PinSettingsModal } from './components/PinSettingsModal.tsx';
 import { PWAInstallButton } from './components/PWAInstallButton.tsx';
 import { SalesView } from './components/SalesView.tsx';
 import { type Lang, type TranslationKey, translations } from './i18n/translations.ts';
-import { farmApi } from './lib/api.ts';
+import { farmApi, lockApi, setApiAuthToken, setOnUnauthorized } from './lib/api.ts';
 import type { FarmStateSnapshot } from './types/farm.ts';
 
 export default function App() {
@@ -27,11 +31,34 @@ export default function App() {
     }
   });
 
-  const [activeTab, setActiveTab] = useState<ActiveTab>('overview');
+  const [activeTab, setActiveTab] = useState<ActiveTab>(() => {
+    try {
+      const tab = new URLSearchParams(window.location.search).get('tab');
+      if (
+        tab === 'overview' ||
+        tab === 'incubator' ||
+        tab === 'flocks' ||
+        tab === 'sales' ||
+        tab === 'accounts'
+      ) {
+        return tab;
+      }
+    } catch {
+      // ignore URL errors
+    }
+    return 'overview';
+  });
   const [data, setData] = useState<FarmStateSnapshot | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [toast, setToast] = useState('');
+  const [incomingBackupFile, setIncomingBackupFile] = useState<File | null>(null);
+
+  // App Lock State
+  const [lockChecking, setLockChecking] = useState(true);
+  const [pinEnabled, setPinEnabled] = useState(false);
+  const [isLocked, setIsLocked] = useState(false);
+  const [openPinModal, setOpenPinModal] = useState(false);
 
   // Modal triggers across tabs
   const [openBatchModal, setOpenBatchModal] = useState(false);
@@ -63,6 +90,7 @@ export default function App() {
 
   const loadFarmState = useCallback(async () => {
     setError('');
+    setLoading(true);
     try {
       const snapshot = await farmApi.getState();
       setData(snapshot);
@@ -73,9 +101,62 @@ export default function App() {
     }
   }, []);
 
-  useEffect(() => {
-    loadFarmState();
+  const bootstrapApp = useCallback(async () => {
+    setLockChecking(true);
+    setError('');
+    try {
+      const status = await lockApi.getStatus();
+      setPinEnabled(status.pinEnabled);
+      if (status.pinEnabled && !status.unlocked) {
+        setIsLocked(true);
+        setLoading(false);
+      } else {
+        setIsLocked(false);
+        await loadFarmState();
+      }
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to initialize app');
+      setLoading(false);
+    } finally {
+      setLockChecking(false);
+    }
   }, [loadFarmState]);
+
+  useEffect(() => {
+    setOnUnauthorized(() => {
+      setApiAuthToken(null);
+      setData(null);
+      setPinEnabled(true);
+      setIsLocked(true);
+    });
+    return () => setOnUnauthorized(null);
+  }, []);
+
+  useEffect(() => {
+    void bootstrapApp();
+  }, [bootstrapApp]);
+
+  useEffect(() => {
+    const win = window as unknown as {
+      launchQueue?: {
+        setConsumer: (
+          consumer: (launchParams: { files?: Array<{ getFile: () => Promise<File> }> }) => void
+        ) => void;
+      };
+    };
+    if (!win.launchQueue?.setConsumer) return;
+    win.launchQueue.setConsumer(async (launchParams) => {
+      const handle = launchParams.files?.[0];
+      if (!handle) return;
+      try {
+        const file = await handle.getFile();
+        setIncomingBackupFile(file);
+        setActiveTab('accounts');
+      } catch {
+        // ignore invalid launch file handle
+      }
+    });
+  }, []);
 
   async function runMutation(fn: () => Promise<FarmStateSnapshot>, successMsg?: string) {
     try {
@@ -143,6 +224,29 @@ export default function App() {
 
   const activeNav = navItems.find((item) => item.id === activeTab) ?? navItems[0];
 
+  if (lockChecking) {
+    return (
+      <div className="min-h-screen bg-[#F8FAF9] flex items-center justify-center p-4">
+        <div className="w-full max-w-sm h-48 bg-white border border-slate-200 rounded-2xl animate-pulse" />
+      </div>
+    );
+  }
+
+  if (isLocked) {
+    return (
+      <AppLockScreen
+        lang={lang}
+        t={t}
+        onSwitchLang={switchLang}
+        onUnlock={async (pin) => {
+          await lockApi.unlock(pin);
+          setIsLocked(false);
+          await loadFarmState();
+        }}
+      />
+    );
+  }
+
   return (
     <div className="min-h-screen bg-[#F8FAF9] text-slate-900 flex flex-col lg:flex-row">
       {/* Desktop Left Sidebar */}
@@ -207,6 +311,26 @@ export default function App() {
             </button>
           </div>
 
+          <button
+            type="button"
+            onClick={() => setOpenPinModal(true)}
+            className={`w-full min-h-[38px] px-3 py-1.5 text-xs font-medium rounded-lg border flex items-center justify-between transition-colors ${
+              pinEnabled
+                ? 'bg-emerald-50 text-emerald-800 border-emerald-200 hover:bg-emerald-100'
+                : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'
+            }`}
+          >
+            <span className="inline-flex items-center gap-2">
+              {pinEnabled ? <ShieldCheck className="w-3.5 h-3.5" /> : <Lock className="w-3.5 h-3.5" />}
+              {t('appLockBtn')}
+            </span>
+            {pinEnabled && (
+              <span className="text-[10px] font-semibold uppercase tracking-wide">
+                {t('appLockOnBadge')}
+              </span>
+            )}
+          </button>
+
           <PWAInstallButton lang={lang} />
         </div>
       </aside>
@@ -225,6 +349,19 @@ export default function App() {
           </div>
 
           <div className="flex items-center gap-2 shrink-0">
+            <button
+              type="button"
+              onClick={() => setOpenPinModal(true)}
+              aria-label={t('appLockBtn')}
+              title={t('appLockBtn')}
+              className={`lg:hidden h-9 w-9 inline-flex items-center justify-center rounded-lg border ${
+                pinEnabled
+                  ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                  : 'bg-slate-100 text-slate-600 border-slate-200'
+              }`}
+            >
+              {pinEnabled ? <ShieldCheck className="w-4 h-4" /> : <Lock className="w-4 h-4" />}
+            </button>
             <div className="lg:hidden">
               <PWAInstallButton lang={lang} compact />
             </div>
@@ -365,6 +502,12 @@ export default function App() {
                       lang === 'bn' ? 'ডিমের রেকর্ড মুছে ফেলা হয়েছে' : 'Egg log deleted'
                     )
                   }
+                  onCreateExpense={(payload) =>
+                    runMutation(
+                      () => farmApi.createExpense(payload),
+                      lang === 'bn' ? 'ফ্লকের খরচ যোগ করা হয়েছে' : 'Flock expense saved'
+                    )
+                  }
                 />
               )}
 
@@ -415,6 +558,13 @@ export default function App() {
                       lang === 'bn' ? 'খরচ মুছে ফেলা হয়েছে' : 'Expense deleted'
                     )
                   }
+                  onExportBackup={async () => {
+                    try {
+                      await farmApi.exportBackup();
+                    } catch (err) {
+                      showToast(err instanceof Error ? err.message : 'Export failed');
+                    }
+                  }}
                   onRestoreBackup={(payload) =>
                     runMutation(
                       () => farmApi.restoreBackup(payload),
@@ -427,6 +577,8 @@ export default function App() {
                       lang === 'bn' ? 'সব ডাটা মুছে ফেলা হয়েছে' : 'All farm data cleared'
                     )
                   }
+                  incomingBackupFile={incomingBackupFile}
+                  onClearIncomingBackupFile={() => setIncomingBackupFile(null)}
                 />
               )}
             </>
@@ -461,6 +613,33 @@ export default function App() {
       </nav>
 
       <OfflineIndicator lang={lang} />
+
+      <PinSettingsModal
+        open={openPinModal}
+        onClose={() => setOpenPinModal(false)}
+        pinEnabled={pinEnabled}
+        lang={lang}
+        t={t}
+        onSetupPin={async (pin) => {
+          await lockApi.setupPin(pin);
+          setPinEnabled(true);
+          showToast(lang === 'bn' ? '৪ সংখ্যার পিন লক চালু হয়েছে' : '4-digit PIN lock enabled');
+        }}
+        onChangePin={async (currentPin, newPin) => {
+          await lockApi.changePin(currentPin, newPin);
+          showToast(lang === 'bn' ? 'পিন পরিবর্তন হয়েছে' : 'PIN updated');
+        }}
+        onDisablePin={async (currentPin) => {
+          await lockApi.disablePin(currentPin);
+          setPinEnabled(false);
+          showToast(lang === 'bn' ? 'পিন লক বন্ধ করা হয়েছে' : 'PIN lock disabled');
+        }}
+        onLockNow={async () => {
+          await lockApi.lockNow();
+          setData(null);
+          setIsLocked(true);
+        }}
+      />
 
       {/* Non-intrusive Toast Notification */}
       {toast && (

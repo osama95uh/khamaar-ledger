@@ -278,3 +278,94 @@ export function buildFlockPnL(
   });
 }
 
+export interface MonthlyCategoryExpenseRow {
+  month: string;
+  monthLabel: string;
+  feed: number;
+  electricity: number;
+  medicine: number;
+  egg_purchase: number;
+  bird_purchase: number;
+  other: number;
+  total: number;
+}
+
+const MONTH_NAMES_EN = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const MONTH_NAMES_BN = [
+  'জানু',
+  'ফেব্রু',
+  'মার্চ',
+  'এপ্রিল',
+  'মে',
+  'জুন',
+  'জুলাই',
+  'আগস্ট',
+  'সেপ্টে',
+  'অক্টো',
+  'নভে',
+  'ডিসে',
+];
+
+export function formatMonthShort(monthKey: string, lang: 'bn' | 'en'): string {
+  const [y, m] = monthKey.split('-');
+  const idx = Number(m) - 1;
+  if (!Number.isInteger(idx) || idx < 0 || idx > 11) return monthKey;
+  const label = lang === 'bn' ? MONTH_NAMES_BN[idx] : MONTH_NAMES_EN[idx];
+  return `${label} '${(y ?? '').slice(-2)}`;
+}
+
+export function buildMonthlyExpensesByCategory(
+  expenses: Expense[],
+  lang: 'bn' | 'en' = 'en'
+): MonthlyCategoryExpenseRow[] {
+  const map = new Map<
+    string,
+    {
+      feed: number;
+      electricity: number;
+      medicine: number;
+      egg_purchase: number;
+      bird_purchase: number;
+      other: number;
+    }
+  >();
+
+  for (const e of expenses) {
+    const month = e.expenseDate.slice(0, 7);
+    if (!month) continue;
+    const cur = map.get(month) ?? {
+      feed: 0,
+      electricity: 0,
+      medicine: 0,
+      egg_purchase: 0,
+      bird_purchase: 0,
+      other: 0,
+    };
+    cur[e.category] += e.amount;
+    map.set(month, cur);
+  }
+
+  return Array.from(map.entries())
+    .sort((a, b) => a[0].localeCompare(b[0]))
+    .slice(-8)
+    .map(([month, val]) => {
+      const feed = Math.round(val.feed);
+      const electricity = Math.round(val.electricity);
+      const medicine = Math.round(val.medicine);
+      const egg_purchase = Math.round(val.egg_purchase);
+      const bird_purchase = Math.round(val.bird_purchase);
+      const other = Math.round(val.other);
+      return {
+        month,
+        monthLabel: formatMonthShort(month, lang),
+        feed,
+        electricity,
+        medicine,
+        egg_purchase,
+        bird_purchase,
+        other,
+        total: feed + electricity + medicine + egg_purchase + bird_purchase + other,
+      };
+    });
+}
+

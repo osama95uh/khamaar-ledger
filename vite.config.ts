@@ -19,18 +19,33 @@ export default defineConfig(() => {
           'pwa-192x192.png',
           'pwa-512x512.png',
           'pwa-maskable-512x512.png',
+          'screenshots/mobile.jpg',
+          'screenshots/desktop.jpg',
         ],
         manifest: {
           id: '/',
           name: 'খামার খাতা — Khamaar Ledger',
           short_name: 'খামার খাতা',
-          description: '১৮৮ ডিমের ইনকিউবেটর, মাদার মুরগি ও হাঁসের খামার, দৈনিক ডিম ও লাভ-ক্ষতি হিসাব।',
+          description: '১৮৮ ডিমের ইনকিউবেটর, মাদার মুরগি ও হাঁসের ফ্লক, দৈনিক ডিম ও লাভ-ক্ষতি হিসাব।',
+          lang: 'bn',
+          dir: 'ltr',
           theme_color: '#15803D',
           background_color: '#F8FAF9',
           display: 'standalone',
-          orientation: 'portrait-primary',
+          display_override: ['window-controls-overlay', 'standalone', 'minimal-ui'],
+          orientation: 'any',
           start_url: '/',
           scope: '/',
+          categories: ['business', 'finance', 'productivity'],
+          prefer_related_applications: false,
+          related_applications: [],
+          handle_links: 'preferred',
+          launch_handler: {
+            client_mode: ['focus-existing', 'auto'],
+          },
+          edge_side_panel: {
+            preferred_width: 400,
+          },
           icons: [
             {
               src: '/pwa-192x192.png',
@@ -51,10 +66,101 @@ export default defineConfig(() => {
               purpose: 'maskable',
             },
           ],
+          screenshots: [
+            {
+              src: '/screenshots/mobile.jpg',
+              sizes: '768x1376',
+              type: 'image/jpeg',
+              form_factor: 'narrow',
+              label: 'খামার খাতা মোবাইল ড্যাশবোর্ড ও ১৮৮ ডিমের ইনকিউবেটর',
+            },
+            {
+              src: '/screenshots/desktop.jpg',
+              sizes: '1376x768',
+              type: 'image/jpeg',
+              form_factor: 'wide',
+              label: 'খামার খাতা ড্যাশবোর্ড, মাসিক খরচ চার্ট ও লাভ-ক্ষতি রিপোর্ট',
+            },
+          ],
+          shortcuts: [
+            {
+              name: '১৮৮ ইনকিউবেটর (ডিম বসান)',
+              short_name: 'ইনকিউবেটর',
+              description: 'নতুন হ্যাচিং ব্যাচ বসান ও ক্যান্ডলিং দেখুন',
+              url: '/?tab=incubator',
+              icons: [
+                {
+                  src: '/pwa-192x192.png',
+                  sizes: '192x192',
+                  type: 'image/png',
+                },
+              ],
+            },
+            {
+              name: 'ফ্লক ও দৈনিক ডিম',
+              short_name: 'ফ্লক ও ডিম',
+              description: 'মুরগি ও হাঁসের ফ্লক এবং দৈনিক ডিম সংগ্রহ লিখুন',
+              url: '/?tab=flocks',
+              icons: [
+                {
+                  src: '/pwa-192x192.png',
+                  sizes: '192x192',
+                  type: 'image/png',
+                },
+              ],
+            },
+            {
+              name: 'বাচ্চা বিক্রি ও বাকি',
+              short_name: 'বিক্রি ও বাকি',
+              description: 'নতুন বিক্রি লিখুন ও ক্রেতার বকেয়া আদায় করুন',
+              url: '/?tab=sales',
+              icons: [
+                {
+                  src: '/pwa-192x192.png',
+                  sizes: '192x192',
+                  type: 'image/png',
+                },
+              ],
+            },
+            {
+              name: 'খরচ, লাভ-ক্ষতি ও ব্যাকআপ',
+              short_name: 'হিসাব',
+              description: 'খরচ যোগ করুন ও ফ্লক ভিত্তিক লাভ-ক্ষতি দেখুন',
+              url: '/?tab=accounts',
+              icons: [
+                {
+                  src: '/pwa-192x192.png',
+                  sizes: '192x192',
+                  type: 'image/png',
+                },
+              ],
+            },
+          ],
+          file_handlers: [
+            {
+              action: '/?tab=accounts',
+              accept: {
+                'application/json': ['.json'],
+              },
+            },
+          ],
+          share_target: {
+            action: '/?tab=accounts',
+            method: 'GET',
+            params: {
+              title: 'title',
+              text: 'text',
+              url: 'url',
+            },
+          },
         },
         workbox: {
           globPatterns: ['**/*.{js,css,html,ico,png,svg,woff,woff2}'],
-          navigateFallbackDenylist: [/^\/api\//],
+          cleanupOutdatedCaches: true,
+          clientsClaim: true,
+          skipWaiting: true,
+          navigateFallback: '/index.html',
+          navigateFallbackDenylist: [/^\/api\//, /^\/manifest\.webmanifest$/],
           runtimeCaching: [
             {
               urlPattern: /^\/api\/farm-state$/i,
