@@ -77,7 +77,14 @@ export function AppLockScreen({ lang, t, onUnlock, onSwitchLang }: AppLockScreen
     <div className="min-h-screen bg-[#F8FAF9] text-slate-900 flex flex-col items-center justify-center p-4">
       <div className="w-full max-w-sm bg-white border border-slate-200 rounded-2xl p-6 sm:p-7 shadow-sm space-y-6">
         <div className="flex items-center justify-between">
-          <span className="text-sm font-bold tracking-tight text-slate-900">{t('brandName')}</span>
+          <div className="flex items-center gap-2">
+            <img
+              src="/assets/aistudio/ic_launcher_round_add712b1.png"
+              alt={t('brandName')}
+              className="w-7 h-7 rounded-full object-cover shrink-0 border border-slate-200"
+            />
+            <span className="text-sm font-bold tracking-tight text-slate-900">{t('brandName')}</span>
+          </div>
           <div className="inline-flex items-center p-0.5 bg-slate-100 rounded-lg">
             <button
               type="button"
@@ -101,8 +108,15 @@ export function AppLockScreen({ lang, t, onUnlock, onSwitchLang }: AppLockScreen
         </div>
 
         <div className="text-center space-y-2">
-          <div className="w-12 h-12 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-700 mx-auto flex items-center justify-center">
-            <Lock className="w-5 h-5" />
+          <div className="relative w-12 h-12 mx-auto">
+            <img
+              src="/assets/aistudio/ic_launcher_7e745743.png"
+              alt={t('brandName')}
+              className="w-12 h-12 rounded-xl object-cover border border-slate-200"
+            />
+            <div className="absolute -bottom-1 -right-1 w-5 h-5 rounded-full bg-emerald-700 text-white flex items-center justify-center border border-white">
+              <Lock className="w-2.5 h-2.5" />
+            </div>
           </div>
           <h1 className="text-lg font-semibold text-slate-900">{t('appLockTitle')}</h1>
           <p className="text-xs text-slate-600">{t('appLockSubtitle')}</p>

@@ -2,7 +2,7 @@ export type Lang = 'bn' | 'en';
 
 export const translations = {
   bn: {
-    brandName: 'খামার খাতা',
+    brandName: 'Agro-Cirkle',
     navOverview: 'ড্যাশবোর্ড',
     navIncubator: '১৮৮ ইনকিউবেটর',
     navFlocks: 'ফ্লক ও ডিম',
@@ -239,7 +239,7 @@ export const translations = {
     pinLockNowBtn: 'এখনই লক করুন',
   },
   en: {
-    brandName: 'Khamaar Ledger',
+    brandName: 'Agro-Cirkle',
     navOverview: 'Overview',
     navIncubator: '188 Incubator',
     navFlocks: 'Flocks & Eggs',
@@ -452,7 +452,7 @@ export const translations = {
     appLockBtn: 'PIN Lock',
     appLockOnBadge: 'PIN On',
     appLockTitle: 'App Lock (4-Digit PIN)',
-    appLockSubtitle: 'Enter your 4-digit PIN to open Khamaar Ledger',
+    appLockSubtitle: 'Enter your 4-digit PIN to open Agro-Cirkle',
     pinUnlockBtn: 'Unlock',
     pinClearBtn: 'Clear',
     pinSetupTitle: 'Set 4-Digit PIN Lock',

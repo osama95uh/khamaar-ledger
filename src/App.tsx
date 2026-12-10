@@ -251,7 +251,12 @@ export default function App() {
     <div className="min-h-screen bg-[#F8FAF9] text-slate-900 flex flex-col lg:flex-row">
       {/* Desktop Left Sidebar */}
       <aside className="hidden lg:flex lg:flex-col lg:w-60 lg:fixed lg:inset-y-0 bg-white border-r border-slate-200 z-30">
-        <div className="h-16 px-5 flex items-center border-b border-slate-200 shrink-0">
+        <div className="h-16 px-5 flex items-center gap-2.5 border-b border-slate-200 shrink-0">
+          <img
+            src="/assets/aistudio/ic_launcher_round_add712b1.png"
+            alt={t('brandName')}
+            className="w-8 h-8 rounded-full object-cover shrink-0 border border-slate-200"
+          />
           <span className="text-lg font-bold tracking-tight text-slate-900 whitespace-nowrap">
             {t('brandName')}
           </span>
@@ -339,7 +344,12 @@ export default function App() {
       <div className="flex-1 lg:pl-60 flex flex-col min-h-screen">
         {/* Top Header */}
         <header className="sticky top-0 z-20 h-14 sm:h-16 bg-white/95 backdrop-blur-sm border-b border-slate-200 px-4 sm:px-6 flex items-center justify-between gap-4">
-          <div className="flex items-center gap-3 min-w-0">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <img
+              src="/assets/aistudio/ic_launcher_round_add712b1.png"
+              alt={t('brandName')}
+              className="lg:hidden w-7 h-7 rounded-full object-cover shrink-0 border border-slate-200"
+            />
             <span className="lg:hidden text-base font-bold tracking-tight text-slate-900 whitespace-nowrap">
               {t('brandName')}
             </span>
