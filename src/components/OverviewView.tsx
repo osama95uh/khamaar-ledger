@@ -6,6 +6,7 @@ import {
   Egg,
   Plus,
   Receipt,
+  Scale,
   Thermometer,
 } from 'lucide-react';
 import type { Lang, TranslationKey } from '../i18n/translations.ts';
@@ -18,14 +19,20 @@ import {
 } from '../lib/farmCalculations.ts';
 import type { FarmStateSnapshot } from '../types/farm.ts';
 
-export type ActiveTab = 'overview' | 'incubator' | 'flocks' | 'sales' | 'accounts';
+export type ActiveTab =
+  | 'overview'
+  | 'incubator'
+  | 'flocks'
+  | 'feedmix'
+  | 'sales'
+  | 'accounts';
 
 interface OverviewViewProps {
   data: FarmStateSnapshot;
   lang: Lang;
   t: (k: TranslationKey) => string;
   onNavigate: (tab: ActiveTab) => void;
-  onQuickAction: (action: 'batch' | 'flock' | 'eggs' | 'sale' | 'expense') => void;
+  onQuickAction: (action: 'batch' | 'flock' | 'eggs' | 'sale' | 'expense' | 'feedmix') => void;
 }
 
 export function OverviewView({
@@ -184,11 +191,11 @@ export function OverviewView({
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-3">
           <h2 className="text-sm font-semibold text-slate-900">{t('quickActionsTitle')}</h2>
         </div>
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2.5">
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5">
           <button
             type="button"
             onClick={() => onQuickAction('batch')}
-            className="min-h-[44px] px-3 py-2.5 text-sm font-medium text-white bg-emerald-700 hover:bg-emerald-800 rounded-lg transition-colors inline-flex items-center justify-center gap-2 whitespace-nowrap"
+            className="min-h-[44px] px-3 py-2.5 text-xs sm:text-sm font-medium text-white bg-emerald-700 hover:bg-emerald-800 rounded-lg transition-colors inline-flex items-center justify-center gap-1.5 whitespace-nowrap"
           >
             <Thermometer className="w-4 h-4 shrink-0" />
             <span className="truncate">{t('quickSetEggs')}</span>
@@ -196,7 +203,7 @@ export function OverviewView({
           <button
             type="button"
             onClick={() => onQuickAction('flock')}
-            className="min-h-[44px] px-3 py-2.5 text-sm font-medium text-slate-800 bg-slate-50 hover:bg-slate-100 border border-slate-200 rounded-lg transition-colors inline-flex items-center justify-center gap-2 whitespace-nowrap"
+            className="min-h-[44px] px-3 py-2.5 text-xs sm:text-sm font-medium text-slate-800 bg-slate-50 hover:bg-slate-100 border border-slate-200 rounded-lg transition-colors inline-flex items-center justify-center gap-1.5 whitespace-nowrap"
           >
             <Bird className="w-4 h-4 shrink-0 text-emerald-700" />
             <span className="truncate">{t('quickAddFlock')}</span>
@@ -204,7 +211,7 @@ export function OverviewView({
           <button
             type="button"
             onClick={() => onQuickAction('eggs')}
-            className="min-h-[44px] px-3 py-2.5 text-sm font-medium text-slate-800 bg-slate-50 hover:bg-slate-100 border border-slate-200 rounded-lg transition-colors inline-flex items-center justify-center gap-2 whitespace-nowrap"
+            className="min-h-[44px] px-3 py-2.5 text-xs sm:text-sm font-medium text-slate-800 bg-slate-50 hover:bg-slate-100 border border-slate-200 rounded-lg transition-colors inline-flex items-center justify-center gap-1.5 whitespace-nowrap"
           >
             <Egg className="w-4 h-4 shrink-0 text-amber-600" />
             <span className="truncate">{t('quickLogEggs')}</span>
@@ -212,7 +219,7 @@ export function OverviewView({
           <button
             type="button"
             onClick={() => onQuickAction('sale')}
-            className="min-h-[44px] px-3 py-2.5 text-sm font-medium text-slate-800 bg-slate-50 hover:bg-slate-100 border border-slate-200 rounded-lg transition-colors inline-flex items-center justify-center gap-2 whitespace-nowrap"
+            className="min-h-[44px] px-3 py-2.5 text-xs sm:text-sm font-medium text-slate-800 bg-slate-50 hover:bg-slate-100 border border-slate-200 rounded-lg transition-colors inline-flex items-center justify-center gap-1.5 whitespace-nowrap"
           >
             <Banknote className="w-4 h-4 shrink-0 text-emerald-700" />
             <span className="truncate">{t('quickSellChicks')}</span>
@@ -220,10 +227,18 @@ export function OverviewView({
           <button
             type="button"
             onClick={() => onQuickAction('expense')}
-            className="col-span-2 sm:col-span-1 min-h-[44px] px-3 py-2.5 text-sm font-medium text-slate-800 bg-slate-50 hover:bg-slate-100 border border-slate-200 rounded-lg transition-colors inline-flex items-center justify-center gap-2 whitespace-nowrap"
+            className="min-h-[44px] px-3 py-2.5 text-xs sm:text-sm font-medium text-slate-800 bg-slate-50 hover:bg-slate-100 border border-slate-200 rounded-lg transition-colors inline-flex items-center justify-center gap-1.5 whitespace-nowrap"
           >
             <Receipt className="w-4 h-4 shrink-0 text-slate-600" />
             <span className="truncate">{t('quickAddExpense')}</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => onQuickAction('feedmix')}
+            className="min-h-[44px] px-3 py-2.5 text-xs sm:text-sm font-medium text-emerald-800 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 rounded-lg transition-colors inline-flex items-center justify-center gap-1.5 whitespace-nowrap"
+          >
+            <Scale className="w-4 h-4 shrink-0 text-emerald-700" />
+            <span className="truncate">{lang === 'bn' ? 'খাবার তৈরি' : 'Feed Mix'}</span>
           </button>
         </div>
       </div>

@@ -8,6 +8,7 @@ export const translations = {
     navFlocks: 'ফ্লক ও ডিম',
     navSales: 'বিক্রি ও বাকি',
     navAccounts: 'খরচ ও লাভ-ক্ষতি',
+    navFeedMix: 'খাবার তৈরি (ফিড)',
 
     // Top bar & common
     quickSetEggs: 'ডিম বসান',
@@ -237,6 +238,29 @@ export const translations = {
     pinChangeBtn: 'পিন পরিবর্তন করুন',
     pinDisableBtn: 'পিন লক বন্ধ করুন',
     pinLockNowBtn: 'এখনই লক করুন',
+
+    // Feed Formulation Calculator
+    feedMixHeading: 'খাবার তৈরির হিসাব (ফিড মিক্স ক্যালকুলেটর)',
+    feedMixSubtitle: 'খাবার বানানোর আগেই প্রতিটি উপাদানের পরিমাণ, দাম, মোট ওজন ও প্রতি কেজি খরচ হিসাব করুন',
+    feedMixRecipeName: 'মিক্সের নাম',
+    feedMixRecipePlaceholder: 'যেমন: লেয়ার ফিড মিক্স-১ বা হাঁসের খাবার',
+    feedMixAddIngredient: 'উপাদান যোগ করুন',
+    feedMixTotalWeight: 'মোট মিশ্রিত ওজন',
+    feedMixTotalCost: 'মোট খরচ',
+    feedMixCostPerKg: 'প্রতি কেজি খরচ',
+    feedMixCostPerBag: 'প্রতি ৫০ কেজি বস্তা',
+    feedMixSavedRecipes: 'সংরক্ষিত খাবারের ফর্মুলা',
+    feedMixSaveRecipeBtn: 'ফর্মুলা সংরক্ষণ করুন',
+    feedMixRecordExpenseBtn: 'খরচে যোগ করুন',
+    feedMixScaleBtn: 'ওজন অনুযায়ী স্কেল করুন',
+
+    // Flock Photo Gallery
+    flockGalleryBtn: 'ছবি',
+    flockGalleryTitle: 'ফ্লকের ছবি ও বৃদ্ধি গ্যালারি',
+    flockGallerySubtitle: 'বয়স অনুযায়ী পাখির বৃদ্ধি বা রোগের পরিবর্তন ছবি তুলে সংরক্ষণ করুন',
+    flockGalleryAddPhoto: 'নতুন ছবি যোগ করুন',
+    flockGalleryCaptionPlaceholder: 'যেমন: ২১ দিনের বৃদ্ধি বা অসুস্থতার অবস্থা',
+    flockGalleryNoPhotos: 'এই ফ্লকের এখনো কোনো ছবি যোগ করা হয়নি।',
   },
   en: {
     brandName: 'Agro-Cirkle',
@@ -245,6 +269,7 @@ export const translations = {
     navFlocks: 'Flocks & Eggs',
     navSales: 'Sales & Dues',
     navAccounts: 'Accounts & P&L',
+    navFeedMix: 'Feed Mix Calc',
 
     quickSetEggs: 'Set Eggs',
     quickAddFlock: 'Add Flock',
@@ -467,6 +492,29 @@ export const translations = {
     pinChangeBtn: 'Change PIN',
     pinDisableBtn: 'Disable PIN Lock',
     pinLockNowBtn: 'Lock App Now',
+
+    // Feed Formulation Calculator
+    feedMixHeading: 'Feed Mix & Cost Calculator',
+    feedMixSubtitle: 'Plan custom poultry feed formulas, batch weights, total cost, and per-kg cost before mixing',
+    feedMixRecipeName: 'Mix Name',
+    feedMixRecipePlaceholder: 'e.g. Layer Mix 1 or Duck Starter',
+    feedMixAddIngredient: 'Add Ingredient',
+    feedMixTotalWeight: 'Total Batch Weight',
+    feedMixTotalCost: 'Total Mix Cost',
+    feedMixCostPerKg: 'Cost per Kg',
+    feedMixCostPerBag: 'Cost per 50kg Bag',
+    feedMixSavedRecipes: 'Saved Feed Formulas',
+    feedMixSaveRecipeBtn: 'Save Formula',
+    feedMixRecordExpenseBtn: 'Record as Expense',
+    feedMixScaleBtn: 'Scale Batch Weight',
+
+    // Flock Photo Gallery
+    flockGalleryBtn: 'Photos',
+    flockGalleryTitle: 'Flock Growth & Photo Gallery',
+    flockGallerySubtitle: 'Save dated photos by flock age to compare bird growth or track symptom changes',
+    flockGalleryAddPhoto: 'Add Photo',
+    flockGalleryCaptionPlaceholder: 'e.g. Day 21 growth or mild sneezing observed',
+    flockGalleryNoPhotos: 'No photos added for this flock yet.',
   },
 } as const;
 

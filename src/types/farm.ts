@@ -100,6 +100,30 @@ export interface Expense {
   createdAt: string;
 }
 
+export interface FeedRecipeItem {
+  name: string;
+  quantityKg: number;
+  unitPricePerKg: number;
+}
+
+export interface FeedRecipe {
+  id: number;
+  name: string;
+  notes: string;
+  items: FeedRecipeItem[];
+  createdAt: string;
+}
+
+export interface FlockPhoto {
+  id: number;
+  flockId: number;
+  photoData: string;
+  takenDate: string;
+  ageDays: number;
+  caption: string;
+  createdAt: string;
+}
+
 export interface FarmStateSnapshot {
   incubatorCapacity: number;
   activeEggsInIncubator: number;
@@ -109,4 +133,6 @@ export interface FarmStateSnapshot {
   eggLogs: DailyEggLog[];
   sales: ChickSale[];
   expenses: Expense[];
+  feedRecipes: FeedRecipe[];
+  flockPhotos: FlockPhoto[];
 }

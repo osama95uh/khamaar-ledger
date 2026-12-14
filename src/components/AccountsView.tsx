@@ -158,7 +158,9 @@ export function AccountsView({
           Array.isArray(obj.flocks) ||
           Array.isArray(obj.eggLogs) ||
           Array.isArray(obj.sales) ||
-          Array.isArray(obj.expenses);
+          Array.isArray(obj.expenses) ||
+          Array.isArray(obj.feedRecipes) ||
+          Array.isArray(obj.flockPhotos);
         if (!hasAnySection) {
           setRestoreError(t('restoreInvalidFile'));
           return;

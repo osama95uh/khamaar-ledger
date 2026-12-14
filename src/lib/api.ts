@@ -178,6 +178,24 @@ export const farmApi = {
   deleteExpense: (id: number) =>
     request<FarmStateSnapshot>(`/api/expenses/${id}`, { method: 'DELETE' }),
 
+  createFeedRecipe: (payload: Record<string, unknown>) =>
+    request<FarmStateSnapshot>('/api/feed-recipes', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+
+  deleteFeedRecipe: (id: number) =>
+    request<FarmStateSnapshot>(`/api/feed-recipes/${id}`, { method: 'DELETE' }),
+
+  createFlockPhoto: (payload: Record<string, unknown>) =>
+    request<FarmStateSnapshot>('/api/flock-photos', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+
+  deleteFlockPhoto: (id: number) =>
+    request<FarmStateSnapshot>(`/api/flock-photos/${id}`, { method: 'DELETE' }),
+
   seedDemo: () => request<FarmStateSnapshot>('/api/demo-seed', { method: 'POST' }),
   resetData: () => request<FarmStateSnapshot>('/api/reset-data', { method: 'POST' }),
   restoreBackup: (payload: unknown) =>

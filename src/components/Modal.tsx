@@ -6,9 +6,16 @@ interface ModalProps {
   onClose: () => void;
   title: string;
   children: React.ReactNode;
+  maxWidthClass?: string;
 }
 
-export function Modal({ open, onClose, title, children }: ModalProps) {
+export function Modal({
+  open,
+  onClose,
+  title,
+  children,
+  maxWidthClass = 'sm:max-w-lg',
+}: ModalProps) {
   useEffect(() => {
     if (!open) return;
     const onKeyDown = (e: KeyboardEvent) => {
@@ -30,7 +37,9 @@ export function Modal({ open, onClose, title, children }: ModalProps) {
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="w-full sm:max-w-lg bg-white border border-slate-200 rounded-t-2xl sm:rounded-xl shadow-lg max-h-[92vh] flex flex-col overflow-hidden">
+      <div
+        className={`w-full ${maxWidthClass} bg-white border border-slate-200 rounded-t-2xl sm:rounded-xl shadow-lg max-h-[92vh] flex flex-col overflow-hidden`}
+      >
         <div className="flex items-center justify-between gap-4 px-5 py-4 border-b border-slate-200 shrink-0">
           <h2 className="text-base sm:text-lg font-semibold text-slate-900 truncate">{title}</h2>
           <button

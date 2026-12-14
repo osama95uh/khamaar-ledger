@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { ArrowUpRight, Egg, Plus, Receipt, Skull, Trash2, X } from 'lucide-react';
+import { ArrowUpRight, Camera, Egg, Plus, Receipt, Skull, Trash2, X } from 'lucide-react';
 import type { Lang, TranslationKey } from '../i18n/translations.ts';
 import {
   addDaysISO,
@@ -15,8 +15,10 @@ import type {
   ExpenseCategory,
   FarmStateSnapshot,
   Flock,
+  FlockPhoto,
   FlockStage,
 } from '../types/farm.ts';
+import { FlockGalleryModal } from './FlockGalleryModal.tsx';
 import { Modal } from './Modal.tsx';
 
 interface FlocksViewProps {
@@ -33,6 +35,8 @@ interface FlocksViewProps {
   onCreateEggLog: (payload: Record<string, unknown>) => Promise<void>;
   onDeleteEggLog: (id: number) => Promise<void>;
   onCreateExpense: (payload: Record<string, unknown>) => Promise<void>;
+  onCreateFlockPhoto: (payload: Record<string, unknown>) => Promise<void>;
+  onDeleteFlockPhoto: (id: number) => Promise<void>;
 }
 
 export function FlocksView({
@@ -49,6 +53,8 @@ export function FlocksView({
   onCreateEggLog,
   onDeleteEggLog,
   onCreateExpense,
+  onCreateFlockPhoto,
+  onDeleteFlockPhoto,
 }: FlocksViewProps) {
   const [filter, setFilter] = useState<'all' | 'mother_flock' | 'young' | 'duck'>('all');
 
@@ -127,6 +133,22 @@ export function FlocksView({
     }
     return map;
   }, [data.expenses]);
+
+  const [galleryFlockId, setGalleryFlockId] = useState<number | null>(null);
+  const galleryFlock = useMemo(
+    () => (galleryFlockId ? data.flocks.find((f) => f.id === galleryFlockId) ?? null : null),
+    [data.flocks, galleryFlockId]
+  );
+
+  const photosByFlock = useMemo(() => {
+    const map = new Map<number, FlockPhoto[]>();
+    for (const p of data.flockPhotos ?? []) {
+      const list = map.get(p.flockId) ?? [];
+      list.push(p);
+      map.set(p.flockId, list);
+    }
+    return map;
+  }, [data.flockPhotos]);
 
   const filteredFlocks = useMemo(() => {
     return data.flocks.filter((f) => {
@@ -513,6 +535,41 @@ export function FlocksView({
                   </div>
                 )}
 
+                {(() => {
+                  const fPhotos = photosByFlock.get(flock.id) ?? [];
+                  if (fPhotos.length === 0) return null;
+                  return (
+                    <button
+                      type="button"
+                      onClick={() => setGalleryFlockId(flock.id)}
+                      className="flex items-center gap-2 pt-1 text-left group"
+                    >
+                      <div className="flex items-center gap-1.5">
+                        {fPhotos.slice(0, 3).map((ph) => (
+                          <div
+                            key={ph.id}
+                            className="relative w-12 h-10 rounded-md overflow-hidden border border-slate-200 bg-slate-100 shrink-0"
+                          >
+                            <img
+                              src={ph.photoData}
+                              alt={ph.caption || flock.name}
+                              className="w-full h-full object-cover"
+                            />
+                            <span className="absolute bottom-0 inset-x-0 bg-slate-900/70 text-white text-[9px] font-mono text-center leading-tight">
+                              {ph.ageDays}d
+                            </span>
+                          </div>
+                        ))}
+                      </div>
+                      <span className="text-xs font-medium text-emerald-700 group-hover:underline">
+                        {lang === 'bn'
+                          ? `${fPhotos.length}টি ছবি দেখুন`
+                          : `View ${fPhotos.length} photo${fPhotos.length > 1 ? 's' : ''}`}
+                      </span>
+                    </button>
+                  );
+                })()}
+
                 <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-100">
                   <span className="text-xs text-slate-500 font-mono tabular-nums">
                     {t('flockExpenseTotal')}: {formatTaka(flockExpenseTotals.get(flock.id) ?? 0)} ·{' '}
@@ -547,6 +604,19 @@ export function FlocksView({
                     >
                       <Receipt className="w-3.5 h-3.5" />
                       {t('quickExpenseBtn')}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setGalleryFlockId(flock.id)}
+                      className="min-h-[36px] px-2.5 py-1.5 text-xs font-medium text-slate-700 bg-white hover:bg-slate-50 border border-slate-200 rounded-lg transition-colors inline-flex items-center gap-1 whitespace-nowrap"
+                    >
+                      <Camera className="w-3.5 h-3.5" />
+                      {t('flockGalleryBtn')}
+                      {(photosByFlock.get(flock.id)?.length ?? 0) > 0 && (
+                        <span className="font-mono text-[11px] text-emerald-700">
+                          ({photosByFlock.get(flock.id)?.length})
+                        </span>
+                      )}
                     </button>
                     <button
                       type="button"
@@ -1240,6 +1310,17 @@ export function FlocksView({
           </div>
         </div>
       </Modal>
+
+      {/* Flock Photo Gallery Modal */}
+      <FlockGalleryModal
+        flock={galleryFlock}
+        photos={data.flockPhotos ?? []}
+        lang={lang}
+        t={t}
+        onClose={() => setGalleryFlockId(null)}
+        onAddPhoto={onCreateFlockPhoto}
+        onDeletePhoto={onDeleteFlockPhoto}
+      />
     </div>
   );
 }

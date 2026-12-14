@@ -5,11 +5,13 @@ import {
   LayoutDashboard,
   Lock,
   Receipt,
+  Scale,
   ShieldCheck,
   Thermometer,
 } from 'lucide-react';
 import { AccountsView } from './components/AccountsView.tsx';
 import { AppLockScreen } from './components/AppLockScreen.tsx';
+import { FeedMixView } from './components/FeedMixView.tsx';
 import { FlocksView } from './components/FlocksView.tsx';
 import { IncubatorView } from './components/IncubatorView.tsx';
 import { OfflineIndicator } from './components/OfflineIndicator.tsx';
@@ -38,6 +40,7 @@ export default function App() {
         tab === 'overview' ||
         tab === 'incubator' ||
         tab === 'flocks' ||
+        tab === 'feedmix' ||
         tab === 'sales' ||
         tab === 'accounts'
       ) {
@@ -170,7 +173,7 @@ export default function App() {
     }
   }
 
-  function handleQuickAction(action: 'batch' | 'flock' | 'eggs' | 'sale' | 'expense') {
+  function handleQuickAction(action: 'batch' | 'flock' | 'eggs' | 'sale' | 'expense' | 'feedmix') {
     if (action === 'batch') {
       setActiveTab('incubator');
       setOpenBatchModal(true);
@@ -186,6 +189,8 @@ export default function App() {
     } else if (action === 'expense') {
       setActiveTab('accounts');
       setOpenExpenseModal(true);
+    } else if (action === 'feedmix') {
+      setActiveTab('feedmix');
     }
   }
 
@@ -209,6 +214,12 @@ export default function App() {
       icon: Bird,
     },
     {
+      id: 'feedmix',
+      label: t('navFeedMix'),
+      shortMobile: lang === 'bn' ? 'ফিড মিক্স' : 'Feed Mix',
+      icon: Scale,
+    },
+    {
       id: 'sales',
       label: t('navSales'),
       shortMobile: lang === 'bn' ? 'বিক্রি' : 'Sales',
@@ -221,6 +232,8 @@ export default function App() {
       icon: Receipt,
     },
   ];
+
+  const mobileBottomItems = navItems.filter((item) => item.id !== 'feedmix');
 
   const activeNav = navItems.find((item) => item.id === activeTab) ?? navItems[0];
 
@@ -408,6 +421,22 @@ export default function App() {
           </div>
         </header>
 
+        {/* Mobile Quick Tool Strip for Feed Mix Calculator */}
+        <div className="lg:hidden bg-white border-b border-slate-200 px-4 py-2">
+          <button
+            type="button"
+            onClick={() => setActiveTab('feedmix')}
+            className={`w-full min-h-[38px] px-3 py-1.5 text-xs font-medium rounded-lg border inline-flex items-center justify-center gap-1.5 transition-colors ${
+              activeTab === 'feedmix'
+                ? 'bg-emerald-700 text-white border-emerald-700'
+                : 'bg-emerald-50 text-emerald-800 border-emerald-200 hover:bg-emerald-100'
+            }`}
+          >
+            <Scale className="w-3.5 h-3.5 shrink-0" />
+            <span className="truncate">{t('navFeedMix')}</span>
+          </button>
+        </div>
+
         {/* Viewport Container */}
         <main className="flex-1 w-full max-w-6xl mx-auto px-4 sm:px-6 py-5 sm:py-7 pb-24 lg:pb-10">
           {loading ? (
@@ -518,6 +547,44 @@ export default function App() {
                       lang === 'bn' ? 'ফ্লকের খরচ যোগ করা হয়েছে' : 'Flock expense saved'
                     )
                   }
+                  onCreateFlockPhoto={(payload) =>
+                    runMutation(
+                      () => farmApi.createFlockPhoto(payload),
+                      lang === 'bn' ? 'ফ্লকের ছবি সংরক্ষিত হয়েছে' : 'Flock photo saved'
+                    )
+                  }
+                  onDeleteFlockPhoto={(id) =>
+                    runMutation(
+                      () => farmApi.deleteFlockPhoto(id),
+                      lang === 'bn' ? 'ছবি মুছে ফেলা হয়েছে' : 'Photo deleted'
+                    )
+                  }
+                />
+              )}
+
+              {activeTab === 'feedmix' && (
+                <FeedMixView
+                  data={data}
+                  lang={lang}
+                  t={t}
+                  onSaveRecipe={(payload) =>
+                    runMutation(
+                      () => farmApi.createFeedRecipe(payload),
+                      lang === 'bn' ? 'খাবারের ফর্মুলা সংরক্ষিত হয়েছে' : 'Feed formula saved'
+                    )
+                  }
+                  onDeleteRecipe={(id) =>
+                    runMutation(
+                      () => farmApi.deleteFeedRecipe(id),
+                      lang === 'bn' ? 'ফর্মুলা মুছে ফেলা হয়েছে' : 'Formula deleted'
+                    )
+                  }
+                  onCreateExpense={(payload) =>
+                    runMutation(
+                      () => farmApi.createExpense(payload),
+                      lang === 'bn' ? 'ফিড খরচ হিসাবে যোগ হয়েছে' : 'Feed expense recorded'
+                    )
+                  }
                 />
               )}
 
@@ -601,7 +668,7 @@ export default function App() {
         aria-label="Mobile Navigation"
         className="lg:hidden fixed bottom-0 inset-x-0 z-30 h-16 bg-white border-t border-slate-200 grid grid-cols-5"
       >
-        {navItems.map((item) => {
+        {mobileBottomItems.map((item) => {
           const Icon = item.icon;
           const active = activeTab === item.id;
           return (

@@ -15,10 +15,11 @@ import {
   setAppSetting,
   withTransaction,
 } from './db.js';
+import type { FeedRecipeItem } from '../types/farm.js';
 
 const app = express();
 app.disable('x-powered-by');
-app.use(express.json({ limit: '5mb' }));
+app.use(express.json({ limit: '12mb' }));
 
 const PIN_HASH_KEY = 'app_pin_hash';
 const PIN_VERSION_KEY = 'app_pin_version';
@@ -882,6 +883,106 @@ app.delete('/api/expenses/:id', async (req, res) => {
   }
 });
 
+// Feed Mix Recipes Routes
+app.post('/api/feed-recipes', async (req, res) => {
+  try {
+    const body = req.body ?? {};
+    const name = typeof body.name === 'string' ? body.name.trim().slice(0, 80) : '';
+    if (!name) {
+      return res.status(400).json({ error: 'Feed mix name is required.' });
+    }
+    const notes = typeof body.notes === 'string' ? body.notes.trim().slice(0, 300) : '';
+    const rawItems = Array.isArray(body.items) ? (body.items as Record<string, unknown>[]) : [];
+    const items: FeedRecipeItem[] = rawItems
+      .map((item) => ({
+        name: typeof item?.name === 'string' ? item.name.trim().slice(0, 80) : '',
+        quantityKg: Math.max(0, Math.round((Number(item?.quantityKg) || 0) * 1000) / 1000),
+        unitPricePerKg: Math.max(0, Math.round((Number(item?.unitPricePerKg) || 0) * 100) / 100),
+      }))
+      .filter((item) => item.name.length > 0 && item.quantityKg > 0);
+
+    if (items.length === 0) {
+      return res.status(400).json({ error: 'Add at least one ingredient with a valid quantity.' });
+    }
+
+    const db = await getDbExecutor();
+    await db.insert(
+      `INSERT INTO feed_recipes (name, notes, items_json) VALUES (?, ?, ?)`,
+      [name, notes, JSON.stringify(items)]
+    );
+
+    res.status(201).json(await getFarmStateSnapshot());
+  } catch (err) {
+    console.error('Failed to save feed recipe:', err);
+    res.status(500).json({ error: 'Failed to save feed recipe' });
+  }
+});
+
+app.delete('/api/feed-recipes/:id', async (req, res) => {
+  try {
+    const id = toInt(req.params.id, 0);
+    const db = await getDbExecutor();
+    await db.run(`DELETE FROM feed_recipes WHERE id = ?`, [id]);
+    res.json(await getFarmStateSnapshot());
+  } catch (err) {
+    console.error('Failed to delete feed recipe:', err);
+    res.status(500).json({ error: 'Failed to delete feed recipe' });
+  }
+});
+
+// Per-Flock Photo Gallery Routes
+const SAFE_DATA_IMAGE_RE = /^data:(image\/(?:jpeg|jpg|png|webp));base64,([A-Za-z0-9+/=]+)$/i;
+
+app.post('/api/flock-photos', async (req, res) => {
+  try {
+    const body = req.body ?? {};
+    const flockId = toInt(body.flockId, 0);
+    if (flockId <= 0) {
+      return res.status(400).json({ error: 'Valid flock is required.' });
+    }
+    const db = await getDbExecutor();
+    const flock = await db.get(`SELECT id FROM flocks WHERE id = ?`, [flockId]);
+    if (!flock) {
+      return res.status(404).json({ error: 'Flock not found.' });
+    }
+
+    const photoData = typeof body.photoData === 'string' ? body.photoData.trim() : '';
+    if (!SAFE_DATA_IMAGE_RE.test(photoData)) {
+      return res.status(400).json({ error: 'Invalid image format. Use JPEG, PNG, or WebP.' });
+    }
+    if (photoData.length > 2_000_000) {
+      return res.status(400).json({ error: 'Photo is too large after compression.' });
+    }
+
+    const takenDate = isValidDateStr(body.takenDate) ? body.takenDate : todayDateStr();
+    const ageDays = Math.max(0, Math.min(2000, toInt(body.ageDays, 0)));
+    const caption = typeof body.caption === 'string' ? body.caption.trim().slice(0, 240) : '';
+
+    await db.insert(
+      `INSERT INTO flock_photos (flock_id, photo_data, taken_date, age_days, caption)
+       VALUES (?, ?, ?, ?, ?)`,
+      [flockId, photoData, takenDate, ageDays, caption]
+    );
+
+    res.status(201).json(await getFarmStateSnapshot());
+  } catch (err) {
+    console.error('Failed to save flock photo:', err);
+    res.status(500).json({ error: 'Failed to save flock photo' });
+  }
+});
+
+app.delete('/api/flock-photos/:id', async (req, res) => {
+  try {
+    const id = toInt(req.params.id, 0);
+    const db = await getDbExecutor();
+    await db.run(`DELETE FROM flock_photos WHERE id = ?`, [id]);
+    res.json(await getFarmStateSnapshot());
+  } catch (err) {
+    console.error('Failed to delete flock photo:', err);
+    res.status(500).json({ error: 'Failed to delete flock photo' });
+  }
+});
+
 // Sample Data & Backup Utilities
 app.post('/api/demo-seed', async (_req, res) => {
   try {
@@ -926,9 +1027,11 @@ app.post('/api/restore', async (req, res) => {
       Array.isArray(body.flocks) ||
       Array.isArray(body.eggLogs) ||
       Array.isArray(body.sales) ||
-      Array.isArray(body.expenses);
+      Array.isArray(body.expenses) ||
+      Array.isArray(body.feedRecipes) ||
+      Array.isArray(body.flockPhotos);
     if (!hasExpectedKeys) {
-      return res.status(400).json({ error: 'Backup JSON does not contain valid Khamaar Ledger data.' });
+      return res.status(400).json({ error: 'Backup JSON does not contain valid Agro-Cirkle data.' });
     }
 
     await restoreFarmDataFromBackup(body as Record<string, unknown>);
