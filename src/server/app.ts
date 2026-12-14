@@ -15,7 +15,11 @@ import {
   setAppSetting,
   withTransaction,
 } from './db.js';
-import type { FeedRecipeItem } from '../types/farm.js';
+import type {
+  FeedRecipeItem,
+  WeatherForecastResponse,
+  WeatherLocation,
+} from '../types/farm.js';
 
 const app = express();
 app.disable('x-powered-by');
@@ -980,6 +984,264 @@ app.delete('/api/flock-photos/:id', async (req, res) => {
   } catch (err) {
     console.error('Failed to delete flock photo:', err);
     res.status(500).json({ error: 'Failed to delete flock photo' });
+  }
+});
+
+// Live Farm Weather & Location Settings Routes (Open-Meteo, no API key required)
+const WEATHER_LOCATION_KEY = 'farm_weather_location';
+const DEFAULT_WEATHER_LOCATION: WeatherLocation = {
+  name: 'Dhaka, Bangladesh',
+  latitude: 23.8103,
+  longitude: 90.4125,
+};
+const weatherCache = new Map<string, { expiresAt: number; data: WeatherForecastResponse }>();
+
+function parseSavedWeatherLocation(raw: string | null): WeatherLocation {
+  if (!raw) return DEFAULT_WEATHER_LOCATION;
+  try {
+    const parsed = JSON.parse(raw) as Partial<WeatherLocation>;
+    const lat = Number(parsed.latitude);
+    const lon = Number(parsed.longitude);
+    const name = typeof parsed.name === 'string' ? parsed.name.trim().slice(0, 120) : '';
+    if (
+      name &&
+      Number.isFinite(lat) &&
+      Number.isFinite(lon) &&
+      lat >= -90 &&
+      lat <= 90 &&
+      lon >= -180 &&
+      lon <= 180
+    ) {
+      return { name, latitude: lat, longitude: lon };
+    }
+  } catch {
+    // fallback to default location
+  }
+  return DEFAULT_WEATHER_LOCATION;
+}
+
+async function resolveReverseLocationName(lat: number, lon: number): Promise<string> {
+  try {
+    const url = `https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${lat}&lon=${lon}&zoom=10`;
+    const res = await fetch(url, {
+      headers: { 'User-Agent': 'AgroCirkle-FarmLedger/1.0' },
+      signal: AbortSignal.timeout(2500),
+    });
+    if (!res.ok) throw new Error('Reverse lookup failed');
+    const json = (await res.json()) as {
+      address?: {
+        city?: string;
+        town?: string;
+        village?: string;
+        county?: string;
+        state_district?: string;
+        state?: string;
+        country?: string;
+      };
+      name?: string;
+    };
+    const addr = json.address;
+    const locality =
+      addr?.town ||
+      addr?.city ||
+      addr?.village ||
+      addr?.county ||
+      addr?.state_district ||
+      json.name;
+    const country = addr?.country;
+    if (locality && country) return `${locality}, ${country}`.slice(0, 120);
+    if (locality) return locality.slice(0, 120);
+  } catch {
+    // ignore reverse geocoding timeout/failure
+  }
+  return `GPS (${lat.toFixed(2)}, ${lon.toFixed(2)})`;
+}
+
+async function fetchOpenMeteoForecast(
+  location: WeatherLocation,
+  bypassCache = false
+): Promise<WeatherForecastResponse> {
+  const cacheKey = `${location.latitude.toFixed(2)},${location.longitude.toFixed(2)}`;
+  const cached = weatherCache.get(cacheKey);
+  if (!bypassCache && cached && cached.expiresAt > Date.now()) {
+    return { ...cached.data, location };
+  }
+
+  const url =
+    `https://api.open-meteo.com/v1/forecast?latitude=${location.latitude}&longitude=${location.longitude}` +
+    `&current=temperature_2m,relative_humidity_2m,apparent_temperature,wind_speed_10m,weather_code,is_day` +
+    `&hourly=temperature_2m,relative_humidity_2m,precipitation_probability,weather_code` +
+    `&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max,weather_code` +
+    `&timezone=auto&forecast_days=3`;
+
+  const response = await fetch(url, { signal: AbortSignal.timeout(6500) });
+  if (!response.ok) {
+    throw new Error(`Weather service returned ${response.status}`);
+  }
+  const payload = (await response.json()) as {
+    current?: {
+      time?: string;
+      temperature_2m?: number;
+      relative_humidity_2m?: number;
+      apparent_temperature?: number;
+      wind_speed_10m?: number;
+      weather_code?: number;
+      is_day?: number;
+    };
+    hourly?: {
+      time?: string[];
+      temperature_2m?: number[];
+      relative_humidity_2m?: number[];
+      precipitation_probability?: number[];
+      weather_code?: number[];
+    };
+    daily?: {
+      time?: string[];
+      temperature_2m_max?: number[];
+      temperature_2m_min?: number[];
+      precipitation_probability_max?: number[];
+      weather_code?: number[];
+    };
+  };
+
+  if (!payload.current) {
+    throw new Error('Weather response missing current readings');
+  }
+
+  const currentIsoHour = typeof payload.current.time === 'string' ? payload.current.time.slice(0, 13) : '';
+  const hourlyTimes = Array.isArray(payload.hourly?.time) ? payload.hourly!.time! : [];
+  let startIdx = hourlyTimes.findIndex((t) => t.slice(0, 13) >= currentIsoHour);
+  if (startIdx < 0) startIdx = 0;
+
+  const hourly = [];
+  for (let i = startIdx; i < hourlyTimes.length && hourly.length < 8; i += 3) {
+    hourly.push({
+      time: hourlyTimes[i],
+      temperatureC: Math.round((Number(payload.hourly?.temperature_2m?.[i]) || 0) * 10) / 10,
+      humidityPct: Math.max(
+        0,
+        Math.min(100, Math.round(Number(payload.hourly?.relative_humidity_2m?.[i]) || 0))
+      ),
+      precipitationProbPct: Math.max(
+        0,
+        Math.min(100, Math.round(Number(payload.hourly?.precipitation_probability?.[i]) || 0))
+      ),
+      weatherCode: Math.trunc(Number(payload.hourly?.weather_code?.[i]) || 0),
+    });
+  }
+
+  const dates = Array.isArray(payload.daily?.time) ? payload.daily!.time! : [];
+  const daily = dates.slice(0, 3).map((date, idx) => ({
+    date,
+    tempMaxC: Math.round((Number(payload.daily?.temperature_2m_max?.[idx]) || 0) * 10) / 10,
+    tempMinC: Math.round((Number(payload.daily?.temperature_2m_min?.[idx]) || 0) * 10) / 10,
+    precipitationProbPct: Math.max(
+      0,
+      Math.min(100, Math.round(Number(payload.daily?.precipitation_probability_max?.[idx]) || 0))
+    ),
+    weatherCode: Math.trunc(Number(payload.daily?.weather_code?.[idx]) || 0),
+  }));
+
+  const data: WeatherForecastResponse = {
+    location,
+    fetchedAt: new Date().toISOString(),
+    current: {
+      temperatureC: Math.round((Number(payload.current.temperature_2m) || 0) * 10) / 10,
+      apparentTempC: Math.round((Number(payload.current.apparent_temperature) || 0) * 10) / 10,
+      humidityPct: Math.max(
+        0,
+        Math.min(100, Math.round(Number(payload.current.relative_humidity_2m) || 0))
+      ),
+      windKmh: Math.round((Number(payload.current.wind_speed_10m) || 0) * 10) / 10,
+      weatherCode: Math.trunc(Number(payload.current.weather_code) || 0),
+      isDay: Number(payload.current.is_day ?? 1) === 1,
+    },
+    hourly,
+    daily,
+  };
+
+  weatherCache.set(cacheKey, {
+    expiresAt: Date.now() + 10 * 60 * 1000,
+    data,
+  });
+
+  return data;
+}
+
+app.get('/api/weather', async (req, res) => {
+  try {
+    const rawSaved = await getAppSetting(WEATHER_LOCATION_KEY);
+    const location = parseSavedWeatherLocation(rawSaved);
+    const refresh = req.query.refresh === '1';
+    const forecast = await fetchOpenMeteoForecast(location, refresh);
+    res.json(forecast);
+  } catch (err) {
+    console.error('Failed to fetch weather forecast:', err);
+    res.status(502).json({ error: 'Unable to fetch live weather right now.' });
+  }
+});
+
+app.get('/api/weather/search', async (req, res) => {
+  try {
+    const q = typeof req.query.q === 'string' ? req.query.q.trim() : '';
+    if (q.length < 2) {
+      return res.json({ results: [] });
+    }
+    const url = `https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(
+      q.slice(0, 80)
+    )}&count=6&language=en&format=json`;
+    const response = await fetch(url, { signal: AbortSignal.timeout(5000) });
+    if (!response.ok) {
+      return res.status(502).json({ error: 'Location search unavailable.' });
+    }
+    const json = (await response.json()) as {
+      results?: Array<{
+        name?: string;
+        admin1?: string;
+        country?: string;
+        latitude?: number;
+        longitude?: number;
+      }>;
+    };
+    const results = (json.results ?? [])
+      .filter((r) => typeof r.name === 'string' && Number.isFinite(r.latitude) && Number.isFinite(r.longitude))
+      .map((r) => ({
+        name: String(r.name),
+        admin1: typeof r.admin1 === 'string' ? r.admin1 : '',
+        country: typeof r.country === 'string' ? r.country : '',
+        latitude: Number(r.latitude),
+        longitude: Number(r.longitude),
+      }));
+    res.json({ results });
+  } catch (err) {
+    console.error('Failed to search weather locations:', err);
+    res.status(502).json({ error: 'Location search failed.' });
+  }
+});
+
+app.post('/api/weather/location', async (req, res) => {
+  try {
+    const body = req.body ?? {};
+    const lat = Number(body.latitude);
+    const lon = Number(body.longitude);
+    if (!Number.isFinite(lat) || !Number.isFinite(lon) || lat < -90 || lat > 90 || lon < -180 || lon > 180) {
+      return res.status(400).json({ error: 'Valid latitude and longitude are required.' });
+    }
+    let name = typeof body.name === 'string' ? body.name.trim().slice(0, 120) : '';
+    if (!name || name === 'GPS') {
+      name = await resolveReverseLocationName(lat, lon);
+    }
+    const location: WeatherLocation = {
+      name,
+      latitude: Math.round(lat * 10000) / 10000,
+      longitude: Math.round(lon * 10000) / 10000,
+    };
+    await setAppSetting(WEATHER_LOCATION_KEY, JSON.stringify(location));
+    const forecast = await fetchOpenMeteoForecast(location, true);
+    res.json(forecast);
+  } catch (err) {
+    console.error('Failed to update farm weather location:', err);
+    res.status(500).json({ error: 'Failed to save farm location' });
   }
 });
 

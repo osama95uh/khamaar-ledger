@@ -18,6 +18,7 @@ import {
   todayISO,
 } from '../lib/farmCalculations.ts';
 import type { FarmStateSnapshot } from '../types/farm.ts';
+import { LiveWeatherCard } from './LiveWeatherCard.tsx';
 
 export type ActiveTab =
   | 'overview'
@@ -47,6 +48,12 @@ export function OverviewView({
   const activeFlocks = data.flocks.filter((f) => f.status === 'active');
   const totalBirds = activeFlocks.reduce((s, f) => s + f.femaleCount + f.maleCount, 0);
   const motherFlocksCount = activeFlocks.filter((f) => f.stage === 'mother_flock').length;
+  const farmWeatherContext = {
+    hasBrooderFlocks: activeFlocks.some((f) => f.stage === 'brooder'),
+    hasChickens: activeFlocks.some((f) => f.species === 'chicken' || f.species === 'sonali'),
+    hasDucks: activeFlocks.some((f) => f.species === 'duck'),
+    activeIncubatorEggs: data.activeEggsInIncubator,
+  };
 
   const todayEggsLogs = data.eggLogs.filter((l) => l.logDate === today);
   const todayTotalEggs = todayEggsLogs.reduce((s, l) => s + l.totalEggs, 0);
@@ -242,6 +249,9 @@ export function OverviewView({
           </button>
         </div>
       </div>
+
+      {/* Live Farm Weather & Shed Thermal Alert */}
+      <LiveWeatherCard lang={lang} t={t} farmContext={farmWeatherContext} />
 
       {/* Main 2-column grid: 188-Egg Incubator Progress + Revenue vs Expense */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-6">

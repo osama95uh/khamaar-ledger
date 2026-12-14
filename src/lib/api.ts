@@ -1,4 +1,9 @@
-import type { FarmStateSnapshot } from '../types/farm.ts';
+import type {
+  FarmStateSnapshot,
+  WeatherForecastResponse,
+  WeatherLocation,
+  WeatherSearchResult,
+} from '../types/farm.ts';
 
 let inMemoryAuthToken: string | null = null;
 let unauthorizedHandler: (() => void) | null = null;
@@ -227,3 +232,20 @@ export const farmApi = {
     URL.revokeObjectURL(url);
   },
 };
+
+export const weatherApi = {
+  getForecast: (refresh = false) =>
+    request<WeatherForecastResponse>(`/api/weather${refresh ? '?refresh=1' : ''}`),
+
+  searchLocations: (query: string) =>
+    request<{ results: WeatherSearchResult[] }>(
+      `/api/weather/search?q=${encodeURIComponent(query)}`
+    ),
+
+  saveLocation: (location: WeatherLocation) =>
+    request<WeatherForecastResponse>('/api/weather/location', {
+      method: 'POST',
+      body: JSON.stringify(location),
+    }),
+};
+

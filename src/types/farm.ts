@@ -136,3 +136,49 @@ export interface FarmStateSnapshot {
   feedRecipes: FeedRecipe[];
   flockPhotos: FlockPhoto[];
 }
+
+export interface WeatherLocation {
+  name: string;
+  latitude: number;
+  longitude: number;
+}
+
+export interface WeatherDayForecast {
+  date: string;
+  tempMaxC: number;
+  tempMinC: number;
+  precipitationProbPct: number;
+  weatherCode: number;
+}
+
+export interface WeatherHourlySlot {
+  time: string;
+  temperatureC: number;
+  humidityPct: number;
+  precipitationProbPct: number;
+  weatherCode: number;
+}
+
+export interface WeatherForecastResponse {
+  location: WeatherLocation;
+  fetchedAt: string;
+  current: {
+    temperatureC: number;
+    apparentTempC: number;
+    humidityPct: number;
+    windKmh: number;
+    weatherCode: number;
+    isDay: boolean;
+  };
+  hourly: WeatherHourlySlot[];
+  daily: WeatherDayForecast[];
+}
+
+export interface WeatherSearchResult {
+  name: string;
+  admin1: string;
+  country: string;
+  latitude: number;
+  longitude: number;
+}
+
