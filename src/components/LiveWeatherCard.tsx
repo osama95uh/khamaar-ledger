@@ -2,6 +2,8 @@ import { useCallback, useEffect, useState } from 'react';
 import {
   AlertTriangle,
   CheckCircle2,
+  ChevronDown,
+  ChevronUp,
   Clock,
   Cloud,
   CloudFog,
@@ -138,6 +140,7 @@ export function LiveWeatherCard({ lang, t, farmContext }: LiveWeatherCardProps) 
   const [usingOfflineCache, setUsingOfflineCache] = useState(false);
   const [error, setError] = useState('');
   const [outlookMode, setOutlookMode] = useState<'hourly' | 'daily'>('hourly');
+  const [mobileExpanded, setMobileExpanded] = useState(false);
 
   // Location modal state
   const [locationModalOpen, setLocationModalOpen] = useState(false);
@@ -254,24 +257,42 @@ export function LiveWeatherCard({ lang, t, farmContext }: LiveWeatherCardProps) 
   const alert = weather ? evaluateShedAlert(weather, farmContext, lang) : null;
   const accent = alert ? getSeverityAccent(alert.severity) : null;
   const AlertIcon = accent?.Icon ?? CheckCircle2;
+  const showMobileDetails = mobileExpanded || (alert ? alert.severity !== 'optimal' : false);
 
   return (
     <>
       <section
         aria-label={t('weatherTitle')}
-        className="bg-white border border-slate-200 rounded-xl p-5"
+        className="bg-white border border-slate-200 rounded-2xl sm:rounded-xl p-4 sm:p-5"
       >
         {/* Header Bar */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div>
-            <h2 className="text-base font-semibold text-slate-900">{t('weatherTitle')}</h2>
+        <div className="flex items-start sm:items-center justify-between gap-2.5 sm:gap-3">
+          <div className="min-w-0">
+            <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+              <h2 className="text-sm sm:text-base font-semibold text-slate-900">{t('weatherTitle')}</h2>
+              {weather && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setLocationError('');
+                    setLocationModalOpen(true);
+                  }}
+                  className="sm:hidden inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-slate-100 active:bg-slate-200 text-xs font-medium text-slate-800 max-w-full"
+                >
+                  <MapPin className="w-3 h-3 text-emerald-700 shrink-0" />
+                  <span className="truncate max-w-[140px]">{weather.location.name}</span>
+                </button>
+              )}
+            </div>
             {weather && (
               <div className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-slate-600">
-                <span className="inline-flex items-center gap-1 font-medium text-slate-700">
+                <span className="hidden sm:inline-flex items-center gap-1 font-medium text-slate-700">
                   <MapPin className="w-3.5 h-3.5 text-emerald-700 shrink-0" />
                   <span>{weather.location.name}</span>
                 </span>
-                <span aria-hidden="true">·</span>
+                <span className="hidden sm:inline" aria-hidden="true">
+                  ·
+                </span>
                 <span>{describeWeatherCode(weather.current.weatherCode, lang)}</span>
                 {usingOfflineCache && (
                   <>
@@ -283,14 +304,14 @@ export function LiveWeatherCard({ lang, t, farmContext }: LiveWeatherCardProps) 
             )}
           </div>
 
-          <div className="flex flex-wrap items-center gap-2 shrink-0">
+          <div className="flex items-center gap-2 shrink-0">
             <button
               type="button"
               onClick={() => {
                 setLocationError('');
                 setLocationModalOpen(true);
               }}
-              className="min-h-[40px] px-3 py-1.5 text-xs font-medium text-slate-800 bg-slate-50 border border-slate-200 hover:bg-slate-100 rounded-lg transition-colors inline-flex items-center gap-1.5 whitespace-nowrap shrink-0"
+              className="hidden sm:inline-flex min-h-[40px] px-3 py-1.5 text-xs font-medium text-slate-800 bg-slate-50 border border-slate-200 hover:bg-slate-100 rounded-lg transition-colors items-center gap-1.5 whitespace-nowrap shrink-0"
             >
               <MapPin className="w-3.5 h-3.5 text-emerald-700 shrink-0" />
               <span>{t('weatherChangeLocation')}</span>
@@ -299,12 +320,14 @@ export function LiveWeatherCard({ lang, t, farmContext }: LiveWeatherCardProps) 
               type="button"
               onClick={() => loadWeather(true)}
               disabled={refreshing || loading}
-              className="min-h-[40px] px-3 py-1.5 text-xs font-medium text-slate-800 bg-slate-50 border border-slate-200 hover:bg-slate-100 rounded-lg transition-colors inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 disabled:opacity-50"
+              aria-label={t('weatherRefresh')}
+              title={t('weatherRefresh')}
+              className="h-11 w-11 sm:h-auto sm:w-auto sm:min-h-[40px] sm:px-3 sm:py-1.5 text-xs font-medium text-slate-800 bg-slate-50 border border-slate-200 hover:bg-slate-100 active:bg-slate-200 rounded-xl sm:rounded-lg transition-colors inline-flex items-center justify-center gap-1.5 whitespace-nowrap shrink-0 disabled:opacity-50"
             >
               <RefreshCw
-                className={`w-3.5 h-3.5 text-slate-600 shrink-0 ${refreshing ? 'animate-spin' : ''}`}
+                className={`w-4 h-4 sm:w-3.5 sm:h-3.5 text-slate-600 shrink-0 ${refreshing ? 'animate-spin' : ''}`}
               />
-              <span>{t('weatherRefresh')}</span>
+              <span className="hidden sm:inline">{t('weatherRefresh')}</span>
             </button>
           </div>
         </div>
@@ -330,10 +353,10 @@ export function LiveWeatherCard({ lang, t, farmContext }: LiveWeatherCardProps) 
 
         {/* Populated Weather + Shed Risk Assessment */}
         {weather && alert && accent && (
-          <div className="mt-4 pt-4 border-t border-slate-100 space-y-5">
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
+          <div className="mt-3 sm:mt-4 pt-3 sm:pt-4 border-t border-slate-100 space-y-4 sm:space-y-5">
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-5">
               {/* Left: Current Live Metrics */}
-              <div className="lg:col-span-5 space-y-4">
+              <div className="lg:col-span-5 space-y-3 sm:space-y-4">
                 <div className="flex items-center gap-3.5">
                   <WeatherConditionIcon
                     code={weather.current.weatherCode}
@@ -353,9 +376,9 @@ export function LiveWeatherCard({ lang, t, farmContext }: LiveWeatherCardProps) 
                 </div>
 
                 {/* Live Environmental Readings */}
-                <div className="grid grid-cols-3 gap-3 pt-3 border-t border-slate-100">
-                  <div>
-                    <div className="flex items-center gap-1 text-xs text-slate-500">
+                <div className="grid grid-cols-3 gap-2 sm:gap-3 pt-2.5 sm:pt-3 border-t border-slate-100">
+                  <div className="bg-slate-50/80 sm:bg-transparent rounded-xl sm:rounded-none p-2 sm:p-0 text-center sm:text-left">
+                    <div className="flex items-center justify-center sm:justify-start gap-1 text-[11px] sm:text-xs text-slate-500">
                       <Droplets className="w-3.5 h-3.5 text-sky-600 shrink-0" />
                       <span>{t('weatherHumidity')}</span>
                     </div>
@@ -363,8 +386,8 @@ export function LiveWeatherCard({ lang, t, farmContext }: LiveWeatherCardProps) 
                       {weather.current.humidityPct}%
                     </div>
                   </div>
-                  <div>
-                    <div className="flex items-center gap-1 text-xs text-slate-500">
+                  <div className="bg-slate-50/80 sm:bg-transparent rounded-xl sm:rounded-none p-2 sm:p-0 text-center sm:text-left">
+                    <div className="flex items-center justify-center sm:justify-start gap-1 text-[11px] sm:text-xs text-slate-500">
                       <Wind className="w-3.5 h-3.5 text-slate-600 shrink-0" />
                       <span>{t('weatherWind')}</span>
                     </div>
@@ -372,8 +395,8 @@ export function LiveWeatherCard({ lang, t, farmContext }: LiveWeatherCardProps) 
                       {weather.current.windKmh} km/h
                     </div>
                   </div>
-                  <div>
-                    <div className="flex items-center gap-1 text-xs text-slate-500">
+                  <div className="bg-slate-50/80 sm:bg-transparent rounded-xl sm:rounded-none p-2 sm:p-0 text-center sm:text-left">
+                    <div className="flex items-center justify-center sm:justify-start gap-1 text-[11px] sm:text-xs text-slate-500">
                       <CloudRain className="w-3.5 h-3.5 text-sky-600 shrink-0" />
                       <span>{t('weatherRainChance')}</span>
                     </div>
@@ -386,24 +409,52 @@ export function LiveWeatherCard({ lang, t, farmContext }: LiveWeatherCardProps) 
 
               {/* Right: Poultry Shed Risk Status, Peak Window & Farm-Specific Advice */}
               <div className="lg:col-span-7 lg:pl-5 lg:border-l lg:border-slate-100 space-y-3">
-                <div className="flex items-start gap-2.5">
-                  <AlertIcon className={`w-5 h-5 mt-0.5 shrink-0 ${accent.titleText}`} />
-                  <div>
-                    <h3 className={`text-sm sm:text-base font-semibold ${accent.titleText}`}>
-                      {alert.title}
-                    </h3>
-                    <p className="mt-0.5 text-xs sm:text-sm text-slate-600">{alert.subtitle}</p>
+                <div className="bg-slate-50/90 sm:bg-transparent border border-slate-200/80 sm:border-0 rounded-xl sm:rounded-none p-3 sm:p-0 space-y-2">
+                  <div className="flex items-start gap-2.5">
+                    <AlertIcon className={`w-5 h-5 mt-0.5 shrink-0 ${accent.titleText}`} />
+                    <div>
+                      <h3 className={`text-sm sm:text-base font-semibold ${accent.titleText}`}>
+                        {alert.title}
+                      </h3>
+                      <p className="mt-0.5 text-xs sm:text-sm text-slate-600 leading-relaxed">
+                        {alert.subtitle}
+                      </p>
+                    </div>
                   </div>
+
+                  {alert.peakWindowNote && (
+                    <div className="flex items-center gap-1.5 text-xs font-medium text-slate-700 pt-1">
+                      <Clock className="w-3.5 h-3.5 text-amber-600 shrink-0" />
+                      <span>{alert.peakWindowNote}</span>
+                    </div>
+                  )}
                 </div>
 
-                {alert.peakWindowNote && (
-                  <div className="flex items-center gap-1.5 text-xs font-medium text-slate-700 pt-1">
-                    <Clock className="w-3.5 h-3.5 text-amber-600 shrink-0" />
-                    <span>{alert.peakWindowNote}</span>
-                  </div>
+                {/* Mobile expand toggle when weather is optimal */}
+                {alert.severity === 'optimal' && (
+                  <button
+                    type="button"
+                    onClick={() => setMobileExpanded((prev) => !prev)}
+                    className="sm:hidden w-full min-h-[44px] px-3 py-2 text-xs font-medium text-slate-700 bg-slate-50 hover:bg-slate-100 border border-slate-200 rounded-xl inline-flex items-center justify-center gap-1.5 transition-colors"
+                  >
+                    <span>
+                      {mobileExpanded
+                        ? lang === 'bn'
+                          ? 'পূর্বাভাস ও করণীয় লুকান'
+                          : 'Hide forecast & tips'
+                        : lang === 'bn'
+                        ? '২৪ ঘণ্টার পূর্বাভাস ও করণীয় দেখুন'
+                        : 'Show 24h forecast & tips'}
+                    </span>
+                    {mobileExpanded ? (
+                      <ChevronUp className="w-4 h-4 text-slate-500" />
+                    ) : (
+                      <ChevronDown className="w-4 h-4 text-slate-500" />
+                    )}
+                  </button>
                 )}
 
-                <div className="pt-2 border-t border-slate-100">
+                <div className={`${showMobileDetails ? 'block' : 'hidden sm:block'} pt-2 border-t border-slate-100`}>
                   <div className="text-xs font-semibold text-slate-500 mb-2">
                     {t('weatherActionsHeading')}
                   </div>
@@ -420,7 +471,7 @@ export function LiveWeatherCard({ lang, t, farmContext }: LiveWeatherCardProps) 
                 </div>
 
                 {alert.farmTips.length > 0 && (
-                  <div className="pt-2 border-t border-slate-100 space-y-1.5">
+                  <div className={`${showMobileDetails ? 'block' : 'hidden sm:block'} pt-2 border-t border-slate-100 space-y-1.5`}>
                     {alert.farmTips.map((tip, idx) => (
                       <div
                         key={idx}
@@ -437,17 +488,17 @@ export function LiveWeatherCard({ lang, t, farmContext }: LiveWeatherCardProps) 
 
             {/* Bottom Full-Width Strip: Next 24h Hourly Timeline vs 3-Day Outlook */}
             {(weather.hourly.length > 0 || weather.daily.length > 0) && (
-              <div className="pt-4 border-t border-slate-100 space-y-3">
+              <div className={`${showMobileDetails ? 'block' : 'hidden sm:block'} pt-4 border-t border-slate-100 space-y-3`}>
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <span className="text-xs font-semibold text-slate-500">
                     {outlookMode === 'hourly' ? t('weatherHourly24h') : t('weatherForecast3Day')}
                   </span>
 
-                  <div className="flex items-center gap-1 p-1 bg-slate-100 rounded-lg">
+                  <div className="flex items-center gap-1 p-1 bg-slate-100 rounded-xl sm:rounded-lg">
                     <button
                       type="button"
                       onClick={() => setOutlookMode('hourly')}
-                      className={`px-3 py-1 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 ${
+                      className={`min-h-[34px] sm:min-h-0 px-3 py-1 text-xs font-medium rounded-lg sm:rounded-md transition-colors whitespace-nowrap shrink-0 ${
                         outlookMode === 'hourly'
                           ? 'bg-white text-slate-900 shadow-sm'
                           : 'text-slate-600 hover:text-slate-900'
@@ -458,7 +509,7 @@ export function LiveWeatherCard({ lang, t, farmContext }: LiveWeatherCardProps) 
                     <button
                       type="button"
                       onClick={() => setOutlookMode('daily')}
-                      className={`px-3 py-1 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 ${
+                      className={`min-h-[34px] sm:min-h-0 px-3 py-1 text-xs font-medium rounded-lg sm:rounded-md transition-colors whitespace-nowrap shrink-0 ${
                         outlookMode === 'daily'
                           ? 'bg-white text-slate-900 shadow-sm'
                           : 'text-slate-600 hover:text-slate-900'
@@ -565,7 +616,7 @@ export function LiveWeatherCard({ lang, t, farmContext }: LiveWeatherCardProps) 
             type="button"
             onClick={handleUseGps}
             disabled={savingLocation}
-            className="w-full min-h-[44px] px-4 py-2.5 text-sm font-medium text-white bg-emerald-700 hover:bg-emerald-800 rounded-lg transition-colors inline-flex items-center justify-center gap-2 disabled:opacity-50"
+            className="w-full min-h-[46px] px-4 py-2.5 text-sm font-medium text-white bg-emerald-700 hover:bg-emerald-800 rounded-xl sm:rounded-lg transition-colors inline-flex items-center justify-center gap-2 disabled:opacity-50"
           >
             <Compass className="w-4 h-4 shrink-0" />
             <span>{t('weatherUseGpsBtn')}</span>
@@ -577,12 +628,12 @@ export function LiveWeatherCard({ lang, t, farmContext }: LiveWeatherCardProps) 
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder={t('weatherSearchPlaceholder')}
-              className="flex-1 min-h-[42px] px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-600"
+              className="flex-1 min-h-[46px] sm:min-h-[42px] px-3 py-2 text-base sm:text-sm border border-slate-300 rounded-xl sm:rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-600"
             />
             <button
               type="submit"
               disabled={searching || searchQuery.trim().length < 2}
-              className="min-h-[42px] px-4 py-2 text-sm font-medium text-slate-800 bg-slate-100 hover:bg-slate-200 border border-slate-200 rounded-lg transition-colors inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 disabled:opacity-50"
+              className="min-h-[46px] sm:min-h-[42px] px-4 py-2 text-sm font-medium text-slate-800 bg-slate-100 hover:bg-slate-200 border border-slate-200 rounded-xl sm:rounded-lg transition-colors inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 disabled:opacity-50"
             >
               <Search className="w-4 h-4 shrink-0" />
               <span>{t('weatherSearchBtn')}</span>
@@ -592,7 +643,7 @@ export function LiveWeatherCard({ lang, t, farmContext }: LiveWeatherCardProps) 
           {locationError && <p className="text-xs text-red-600 font-medium">{locationError}</p>}
 
           {searchResults.length > 0 && (
-            <div className="divide-y divide-slate-100 border border-slate-200 rounded-lg overflow-hidden">
+            <div className="divide-y divide-slate-100 border border-slate-200 rounded-xl sm:rounded-lg overflow-hidden">
               {searchResults.map((item, idx) => {
                 const label = [item.name, item.admin1, item.country].filter(Boolean).join(', ');
                 return (
@@ -607,7 +658,7 @@ export function LiveWeatherCard({ lang, t, farmContext }: LiveWeatherCardProps) 
                         longitude: item.longitude,
                       })
                     }
-                    className="w-full text-left px-3.5 py-2.5 text-sm text-slate-800 hover:bg-emerald-50 transition-colors flex items-center justify-between gap-2 disabled:opacity-50"
+                    className="w-full min-h-[46px] text-left px-3.5 py-2.5 text-sm text-slate-800 hover:bg-emerald-50 transition-colors flex items-center justify-between gap-2 disabled:opacity-50"
                   >
                     <span className="truncate">{label}</span>
                     <span className="text-xs font-mono tabular-nums text-slate-400 shrink-0">
@@ -633,7 +684,7 @@ export function LiveWeatherCard({ lang, t, farmContext }: LiveWeatherCardProps) 
                     type="button"
                     disabled={savingLocation}
                     onClick={() => handleSelectLocation(preset)}
-                    className={`min-h-[40px] px-3 py-2 text-xs font-medium rounded-lg border text-left transition-colors truncate ${
+                    className={`min-h-[44px] sm:min-h-[40px] px-3 py-2 text-xs font-medium rounded-xl sm:rounded-lg border text-left transition-colors leading-snug ${
                       active
                         ? 'bg-emerald-50 border-emerald-300 text-emerald-800'
                         : 'bg-slate-50 border-slate-200 text-slate-700 hover:bg-slate-100'

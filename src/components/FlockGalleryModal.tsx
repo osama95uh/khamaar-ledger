@@ -157,7 +157,7 @@ export function FlockGalleryModal({
               <button
                 type="button"
                 onClick={() => fileRef.current?.click()}
-                className="min-h-[38px] px-3 py-1.5 text-xs font-medium text-emerald-800 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 rounded-lg inline-flex items-center gap-1.5"
+                className="min-h-[44px] sm:min-h-[38px] px-3.5 py-1.5 text-xs font-medium text-emerald-800 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 rounded-lg inline-flex items-center gap-1.5"
               >
                 <Upload className="w-3.5 h-3.5" />
                 {previewData
@@ -188,7 +188,7 @@ export function FlockGalleryModal({
                       type="date"
                       value={takenDate}
                       onChange={(e) => handleDateChange(e.target.value)}
-                      className="w-full h-9 px-2.5 bg-white border border-slate-300 rounded-lg text-xs font-mono"
+                      className="w-full h-11 sm:h-9 px-2.5 bg-white border border-slate-300 rounded-lg text-base sm:text-xs font-mono"
                     />
                   </div>
                   <div>
@@ -201,7 +201,7 @@ export function FlockGalleryModal({
                       max={2000}
                       value={ageDays}
                       onChange={(e) => setAgeDays(e.target.value)}
-                      className="w-full h-9 px-2.5 bg-white border border-slate-300 rounded-lg text-xs font-mono tabular-nums"
+                      className="w-full h-11 sm:h-9 px-2.5 bg-white border border-slate-300 rounded-lg text-base sm:text-xs font-mono tabular-nums"
                     />
                   </div>
                   <div>
@@ -213,22 +213,22 @@ export function FlockGalleryModal({
                       value={caption}
                       onChange={(e) => setCaption(e.target.value)}
                       placeholder={t('flockGalleryCaptionPlaceholder')}
-                      className="w-full h-9 px-2.5 bg-white border border-slate-300 rounded-lg text-xs"
+                      className="w-full h-11 sm:h-9 px-2.5 bg-white border border-slate-300 rounded-lg text-base sm:text-xs"
                     />
                   </div>
                 </div>
-                <div className="flex justify-end gap-2">
+                <div className="grid grid-cols-2 sm:flex sm:justify-end gap-2">
                   <button
                     type="button"
                     onClick={() => resetForm(flock)}
-                    className="min-h-[36px] px-3 py-1.5 text-xs font-medium text-slate-600 bg-white border border-slate-200 rounded-lg hover:bg-slate-100"
+                    className="min-h-[44px] sm:min-h-[36px] px-3 py-1.5 text-xs font-medium text-slate-600 bg-white border border-slate-200 rounded-lg hover:bg-slate-100"
                   >
                     {t('cancel')}
                   </button>
                   <button
                     type="submit"
                     disabled={uploading}
-                    className="min-h-[36px] px-4 py-1.5 text-xs font-medium text-white bg-emerald-700 hover:bg-emerald-800 disabled:opacity-50 rounded-lg inline-flex items-center gap-1.5"
+                    className="min-h-[44px] sm:min-h-[36px] px-4 py-1.5 text-xs font-medium text-white bg-emerald-700 hover:bg-emerald-800 disabled:opacity-50 rounded-lg inline-flex items-center justify-center gap-1.5"
                   >
                     <ImagePlus className="w-3.5 h-3.5" />
                     {uploading ? t('saving') : t('save')}
@@ -255,7 +255,7 @@ export function FlockGalleryModal({
                 <button
                   type="button"
                   onClick={() => setSelectedPhoto(null)}
-                  className="text-xs text-slate-500 hover:text-slate-800"
+                  className="min-h-[36px] px-2 text-xs text-slate-500 hover:text-slate-800"
                 >
                   {t('close')}
                 </button>
@@ -275,7 +275,7 @@ export function FlockGalleryModal({
                   type="button"
                   disabled={deletingId === selectedPhoto.id}
                   onClick={() => void handleDelete(selectedPhoto.id)}
-                  className="min-h-[38px] px-3 py-1.5 text-xs font-medium text-red-700 bg-red-50 hover:bg-red-100 border border-red-200 rounded-lg inline-flex items-center gap-1.5 disabled:opacity-50"
+                  className="min-h-[42px] sm:min-h-[38px] px-3.5 py-1.5 text-xs font-medium text-red-700 bg-red-50 hover:bg-red-100 border border-red-200 rounded-lg inline-flex items-center gap-1.5 disabled:opacity-50"
                 >
                   <Trash2 className="w-3.5 h-3.5" />
                   {t('delete')}
@@ -329,9 +329,9 @@ export function FlockGalleryModal({
                     disabled={deletingId === photo.id}
                     onClick={() => void handleDelete(photo.id)}
                     aria-label={t('delete')}
-                    className="absolute top-2 right-2 h-7 w-7 rounded-md bg-white/90 text-slate-600 hover:text-red-600 flex items-center justify-center shadow-sm"
+                    className="absolute top-2 right-2 h-9 w-9 sm:h-7 sm:w-7 rounded-lg sm:rounded-md bg-white/95 text-slate-600 hover:text-red-600 flex items-center justify-center shadow-sm"
                   >
-                    <Trash2 className="w-3.5 h-3.5" />
+                    <Trash2 className="w-4 h-4 sm:w-3.5 sm:h-3.5" />
                   </button>
                 </div>
               ))}

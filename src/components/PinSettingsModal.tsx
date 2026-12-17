@@ -124,7 +124,7 @@ export function PinSettingsModal({
                 placeholder="••••"
                 value={newPin}
                 onChange={(e) => setNewPin(sanitizeDigits(e.target.value))}
-                className="w-full h-11 px-3 border border-slate-300 rounded-lg text-base font-mono tracking-[0.4em] text-center focus:outline-none focus:ring-2 focus:ring-emerald-600"
+                className="w-full h-12 sm:h-11 px-3 border border-slate-300 rounded-lg text-base font-mono tracking-[0.4em] text-center focus:outline-none focus:ring-2 focus:ring-emerald-600"
               />
             </div>
             <div>
@@ -139,25 +139,25 @@ export function PinSettingsModal({
                 placeholder="••••"
                 value={confirmPin}
                 onChange={(e) => setConfirmPin(sanitizeDigits(e.target.value))}
-                className="w-full h-11 px-3 border border-slate-300 rounded-lg text-base font-mono tracking-[0.4em] text-center focus:outline-none focus:ring-2 focus:ring-emerald-600"
+                className="w-full h-12 sm:h-11 px-3 border border-slate-300 rounded-lg text-base font-mono tracking-[0.4em] text-center focus:outline-none focus:ring-2 focus:ring-emerald-600"
               />
             </div>
           </div>
 
           {error && <p className="text-xs font-medium text-red-600">{error}</p>}
 
-          <div className="flex items-center justify-end gap-2 pt-2">
+          <div className="grid grid-cols-2 sm:flex sm:items-center sm:justify-end gap-2.5 sm:gap-2 pt-2">
             <button
               type="button"
               onClick={onClose}
-              className="min-h-[42px] px-4 py-2 text-sm font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-lg"
+              className="min-h-[46px] sm:min-h-[42px] px-4 py-2 text-sm font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-xl sm:rounded-lg"
             >
               {t('cancel')}
             </button>
             <button
               type="submit"
               disabled={submitting}
-              className="min-h-[42px] px-5 py-2 text-sm font-medium text-white bg-emerald-700 hover:bg-emerald-800 disabled:opacity-50 rounded-lg inline-flex items-center gap-1.5"
+              className="min-h-[46px] sm:min-h-[42px] px-5 py-2 text-sm font-medium text-white bg-emerald-700 hover:bg-emerald-800 disabled:opacity-50 rounded-xl sm:rounded-lg inline-flex items-center justify-center gap-1.5"
             >
               <Lock className="w-4 h-4" />
               {submitting ? t('saving') : t('pinEnableBtn')}
@@ -166,7 +166,7 @@ export function PinSettingsModal({
         </form>
       ) : (
         <div className="space-y-4">
-          <div className="bg-emerald-50 border border-emerald-200 rounded-lg p-3 flex items-center justify-between gap-3">
+          <div className="bg-emerald-50 border border-emerald-200 rounded-xl sm:rounded-lg p-3 flex items-center justify-between gap-3">
             <div className="flex items-center gap-2 text-xs font-medium text-emerald-900">
               <ShieldCheck className="w-4 h-4 text-emerald-700 shrink-0" />
               <span>{t('pinActiveDesc')}</span>
@@ -183,21 +183,21 @@ export function PinSettingsModal({
                   setSubmitting(false);
                 }
               }}
-              className="min-h-[34px] px-3 py-1.5 text-xs font-medium text-white bg-slate-900 hover:bg-slate-800 rounded-lg inline-flex items-center gap-1.5 shrink-0"
+              className="min-h-[40px] sm:min-h-[34px] px-3 py-1.5 text-xs font-medium text-white bg-slate-900 hover:bg-slate-800 rounded-lg inline-flex items-center gap-1.5 shrink-0"
             >
               <Lock className="w-3.5 h-3.5" />
               {t('pinLockNowBtn')}
             </button>
           </div>
 
-          <div className="grid grid-cols-2 p-1 bg-slate-100 rounded-lg">
+          <div className="grid grid-cols-2 p-1 bg-slate-100 rounded-xl sm:rounded-lg">
             <button
               type="button"
               onClick={() => {
                 setMode('change');
                 setError('');
               }}
-              className={`min-h-[36px] text-xs font-medium rounded-md transition-colors ${
+              className={`min-h-[40px] sm:min-h-[36px] text-xs font-medium rounded-lg sm:rounded-md transition-colors ${
                 mode === 'change' ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-600'
               }`}
             >
@@ -209,7 +209,7 @@ export function PinSettingsModal({
                 setMode('disable');
                 setError('');
               }}
-              className={`min-h-[36px] text-xs font-medium rounded-md transition-colors ${
+              className={`min-h-[40px] sm:min-h-[36px] text-xs font-medium rounded-lg sm:rounded-md transition-colors ${
                 mode === 'disable' ? 'bg-white text-red-700 shadow-sm' : 'text-slate-600'
               }`}
             >
@@ -230,7 +230,7 @@ export function PinSettingsModal({
                 placeholder="••••"
                 value={currentPin}
                 onChange={(e) => setCurrentPin(sanitizeDigits(e.target.value))}
-                className="w-full h-11 px-3 border border-slate-300 rounded-lg text-base font-mono tracking-[0.4em] text-center focus:outline-none focus:ring-2 focus:ring-emerald-600"
+                className="w-full h-12 sm:h-11 px-3 border border-slate-300 rounded-lg text-base font-mono tracking-[0.4em] text-center focus:outline-none focus:ring-2 focus:ring-emerald-600"
               />
             </div>
 
@@ -248,7 +248,7 @@ export function PinSettingsModal({
                     placeholder="••••"
                     value={newPin}
                     onChange={(e) => setNewPin(sanitizeDigits(e.target.value))}
-                    className="w-full h-11 px-3 border border-slate-300 rounded-lg text-base font-mono tracking-[0.4em] text-center focus:outline-none focus:ring-2 focus:ring-emerald-600"
+                    className="w-full h-12 sm:h-11 px-3 border border-slate-300 rounded-lg text-base font-mono tracking-[0.4em] text-center focus:outline-none focus:ring-2 focus:ring-emerald-600"
                   />
                 </div>
                 <div>
@@ -263,7 +263,7 @@ export function PinSettingsModal({
                     placeholder="••••"
                     value={confirmPin}
                     onChange={(e) => setConfirmPin(sanitizeDigits(e.target.value))}
-                    className="w-full h-11 px-3 border border-slate-300 rounded-lg text-base font-mono tracking-[0.4em] text-center focus:outline-none focus:ring-2 focus:ring-emerald-600"
+                    className="w-full h-12 sm:h-11 px-3 border border-slate-300 rounded-lg text-base font-mono tracking-[0.4em] text-center focus:outline-none focus:ring-2 focus:ring-emerald-600"
                   />
                 </div>
               </div>
@@ -271,18 +271,18 @@ export function PinSettingsModal({
 
             {error && <p className="text-xs font-medium text-red-600">{error}</p>}
 
-            <div className="flex items-center justify-end gap-2 pt-2">
+            <div className="grid grid-cols-2 sm:flex sm:items-center sm:justify-end gap-2.5 sm:gap-2 pt-2">
               <button
                 type="button"
                 onClick={onClose}
-                className="min-h-[42px] px-4 py-2 text-sm font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-lg"
+                className="min-h-[46px] sm:min-h-[42px] px-4 py-2 text-sm font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-xl sm:rounded-lg"
               >
                 {t('cancel')}
               </button>
               <button
                 type="submit"
                 disabled={submitting}
-                className={`min-h-[42px] px-5 py-2 text-sm font-medium text-white disabled:opacity-50 rounded-lg inline-flex items-center gap-1.5 ${
+                className={`min-h-[46px] sm:min-h-[42px] px-5 py-2 text-sm font-medium text-white disabled:opacity-50 rounded-xl sm:rounded-lg inline-flex items-center justify-center gap-1.5 ${
                   mode === 'disable'
                     ? 'bg-red-600 hover:bg-red-700'
                     : 'bg-emerald-700 hover:bg-emerald-800'

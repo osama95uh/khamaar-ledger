@@ -389,28 +389,28 @@ export function FlocksView({
           <h1 className="text-xl sm:text-2xl font-semibold text-slate-900">{t('flocksHeading')}</h1>
           <p className="text-sm text-slate-600 mt-0.5">{t('flocksSubtitle')}</p>
         </div>
-        <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+        <div className="grid grid-cols-2 sm:flex sm:items-center gap-2.5 shrink-0">
           <button
             type="button"
             onClick={() => openEggModalForFlock()}
-            className="min-h-[44px] px-4 py-2 text-sm font-medium text-emerald-800 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 rounded-lg transition-colors inline-flex items-center gap-2 whitespace-nowrap shrink-0"
+            className="min-h-[44px] px-3 sm:px-4 py-2 text-xs sm:text-sm font-medium text-emerald-800 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 rounded-xl sm:rounded-lg transition-colors inline-flex items-center justify-center gap-1.5 sm:gap-2 leading-snug text-center"
           >
-            <Egg className="w-4 h-4" />
-            {t('logDailyEggsBtn')}
+            <Egg className="w-4 h-4 shrink-0" />
+            <span>{t('logDailyEggsBtn')}</span>
           </button>
           <button
             type="button"
             onClick={() => onOpenAddFlockChange(true)}
-            className="min-h-[44px] px-4 py-2 text-sm font-medium text-white bg-emerald-700 hover:bg-emerald-800 rounded-lg transition-colors inline-flex items-center gap-2 whitespace-nowrap shrink-0"
+            className="min-h-[44px] px-3 sm:px-4 py-2 text-xs sm:text-sm font-medium text-white bg-emerald-700 hover:bg-emerald-800 rounded-xl sm:rounded-lg transition-colors inline-flex items-center justify-center gap-1.5 sm:gap-2 leading-snug text-center"
           >
-            <Plus className="w-4 h-4" />
-            {t('addFlockBtn')}
+            <Plus className="w-4 h-4 shrink-0" />
+            <span>{t('addFlockBtn')}</span>
           </button>
         </div>
       </div>
 
       {/* Filter Bar */}
-      <div className="inline-flex flex-wrap items-center gap-1 p-1 bg-slate-100 rounded-lg">
+      <div className="flex sm:inline-flex items-center gap-1 p-1 bg-slate-100 rounded-xl sm:rounded-lg overflow-x-auto no-scrollbar">
         {(
           [
             ['all', t('all')],
@@ -423,7 +423,7 @@ export function FlocksView({
             key={key}
             type="button"
             onClick={() => setFilter(key)}
-            className={`min-h-[36px] px-3 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 ${
+            className={`min-h-[40px] sm:min-h-[36px] px-3 py-1.5 text-xs font-medium rounded-lg sm:rounded-md transition-colors whitespace-nowrap shrink-0 ${
               filter === key
                 ? 'bg-white text-slate-900 shadow-sm'
                 : 'text-slate-600 hover:text-slate-900'
@@ -461,7 +461,7 @@ export function FlocksView({
             return (
               <div
                 key={flock.id}
-                className="bg-white border border-slate-200 rounded-xl p-4 sm:p-5 flex flex-col justify-between gap-4"
+                className="bg-white border border-slate-200 rounded-2xl sm:rounded-xl p-4 sm:p-5 flex flex-col justify-between gap-4"
               >
                 <div className="flex items-start justify-between gap-3">
                   <div>
@@ -570,15 +570,83 @@ export function FlocksView({
                   );
                 })()}
 
-                <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-100">
-                  <span className="text-xs text-slate-500 font-mono tabular-nums">
-                    {t('flockExpenseTotal')}: {formatTaka(flockExpenseTotals.get(flock.id) ?? 0)} ·{' '}
-                    {flock.acquisitionType === 'purchased'
-                      ? t('acquiredPurchased')
-                      : t('acquiredHatched')}
-                  </span>
+                <div className="space-y-3 pt-2 border-t border-slate-100">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="text-xs text-slate-500 font-mono tabular-nums">
+                      {t('flockExpenseTotal')}: {formatTaka(flockExpenseTotals.get(flock.id) ?? 0)} ·{' '}
+                      {flock.acquisitionType === 'purchased'
+                        ? t('acquiredPurchased')
+                        : t('acquiredHatched')}
+                    </span>
+                  </div>
 
-                  <div className="flex flex-wrap items-center gap-1.5">
+                  {/* Mobile 2-tier thumb-friendly action grid (no messy wrapping) */}
+                  <div className="sm:hidden space-y-2">
+                    <div className="grid grid-cols-2 gap-2">
+                      <button
+                        type="button"
+                        onClick={() => openEggModalForFlock(flock.id)}
+                        className="min-h-[44px] px-3 py-2 text-xs font-semibold text-emerald-800 bg-emerald-50 active:bg-emerald-100 border border-emerald-200 rounded-xl inline-flex items-center justify-center gap-1.5"
+                      >
+                        <Egg className="w-4 h-4 shrink-0" />
+                        <span>{t('quickLogEggs')}</span>
+                      </button>
+                      <button
+                        type="button"
+                        disabled={quickBusyFlockId === flock.id}
+                        onClick={() => toggleQuickPanel(flock.id, 'expense')}
+                        className={`min-h-[44px] px-3 py-2 text-xs font-semibold rounded-xl border transition-colors inline-flex items-center justify-center gap-1.5 disabled:opacity-40 ${
+                          quickPanel?.flockId === flock.id && quickPanel.mode === 'expense'
+                            ? 'bg-amber-50 text-amber-800 border-amber-200'
+                            : 'bg-white text-slate-700 border-slate-200 active:bg-amber-50'
+                        }`}
+                      >
+                        <Receipt className="w-4 h-4 shrink-0" />
+                        <span>{t('quickExpenseBtn')}</span>
+                      </button>
+                    </div>
+                    <div className="grid grid-cols-3 gap-2">
+                      <button
+                        type="button"
+                        disabled={totalAlive <= 0 || quickBusyFlockId === flock.id}
+                        onClick={() => toggleQuickPanel(flock.id, 'mortality')}
+                        className={`min-h-[54px] px-2 py-2 text-[11px] font-medium rounded-xl border transition-colors flex flex-col items-center justify-center gap-1 leading-tight text-center disabled:opacity-40 ${
+                          quickPanel?.flockId === flock.id && quickPanel.mode === 'mortality'
+                            ? 'bg-red-50 text-red-700 border-red-200'
+                            : 'bg-white text-slate-700 border-slate-200 active:bg-red-50'
+                        }`}
+                      >
+                        <Skull className="w-4 h-4 shrink-0" />
+                        <span>{t('quickMortalityBtn')}</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setGalleryFlockId(flock.id)}
+                        className="min-h-[54px] px-2 py-2 text-[11px] font-medium text-slate-700 bg-white active:bg-slate-50 border border-slate-200 rounded-xl transition-colors flex flex-col items-center justify-center gap-1 leading-tight text-center"
+                      >
+                        <Camera className="w-4 h-4 shrink-0" />
+                        <span>
+                          {t('flockGalleryBtn')}
+                          {(photosByFlock.get(flock.id)?.length ?? 0) > 0 && (
+                            <span className="font-mono text-emerald-700 ml-0.5">
+                              ({photosByFlock.get(flock.id)?.length})
+                            </span>
+                          )}
+                        </span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => openEditModal(flock)}
+                        className="min-h-[54px] px-2 py-2 text-[11px] font-medium text-slate-700 bg-slate-100 active:bg-slate-200 rounded-xl transition-colors flex flex-col items-center justify-center gap-1 leading-tight text-center"
+                      >
+                        <ArrowUpRight className="w-4 h-4 shrink-0" />
+                        <span>{t('promoteStage')}</span>
+                      </button>
+                    </div>
+                  </div>
+
+                  {/* Desktop horizontal action strip */}
+                  <div className="hidden sm:flex flex-wrap items-center gap-1.5">
                     <button
                       type="button"
                       disabled={totalAlive <= 0 || quickBusyFlockId === flock.id}
@@ -639,7 +707,7 @@ export function FlocksView({
 
                 {/* Inline Quick Mortality Strip (No Modal) */}
                 {quickPanel?.flockId === flock.id && quickPanel.mode === 'mortality' && (
-                  <div className="bg-red-50/70 border border-red-200 rounded-lg p-3 space-y-2.5">
+                  <div className="bg-red-50/70 border border-red-200 rounded-xl sm:rounded-lg p-3 space-y-2.5">
                     <div className="flex items-center justify-between gap-2">
                       <span className="text-xs font-medium text-red-900">
                         {t('quickMortalityPrompt')} ({lang === 'bn' ? 'বর্তমান' : 'Alive'}:{' '}
@@ -649,9 +717,9 @@ export function FlocksView({
                         type="button"
                         onClick={() => setQuickPanel(null)}
                         aria-label={t('close')}
-                        className="p-1 text-red-700 hover:bg-red-100 rounded"
+                        className="h-9 w-9 sm:h-auto sm:w-auto sm:p-1 inline-flex items-center justify-center text-red-700 hover:bg-red-100 rounded-lg"
                       >
-                        <X className="w-3.5 h-3.5" />
+                        <X className="w-4 h-4 sm:w-3.5 sm:h-3.5" />
                       </button>
                     </div>
                     <div className="flex flex-wrap items-center gap-2">
@@ -661,7 +729,7 @@ export function FlocksView({
                           type="button"
                           disabled={totalAlive < preset || quickBusyFlockId === flock.id}
                           onClick={() => void submitQuickMortality(flock, preset)}
-                          className="min-h-[36px] px-3 py-1.5 text-xs font-mono font-semibold bg-white hover:bg-red-100 text-red-800 border border-red-200 rounded-md disabled:opacity-40"
+                          className="min-h-[42px] sm:min-h-[36px] px-3.5 sm:px-3 py-1.5 text-xs font-mono font-semibold bg-white hover:bg-red-100 text-red-800 border border-red-200 rounded-lg sm:rounded-md disabled:opacity-40"
                         >
                           +{preset}
                         </button>
@@ -673,13 +741,13 @@ export function FlocksView({
                           max={totalAlive}
                           value={quickMortInput}
                           onChange={(e) => setQuickMortInput(e.target.value)}
-                          className="w-16 h-9 px-2 bg-white border border-red-200 rounded-md text-xs font-mono tabular-nums text-center focus:outline-none focus:ring-2 focus:ring-red-500"
+                          className="w-16 h-11 sm:h-9 px-2 bg-white border border-red-200 rounded-lg sm:rounded-md text-base sm:text-xs font-mono tabular-nums text-center focus:outline-none focus:ring-2 focus:ring-red-500"
                         />
                         <button
                           type="button"
                           disabled={quickBusyFlockId === flock.id}
                           onClick={() => void submitQuickMortality(flock, Number(quickMortInput) || 0)}
-                          className="min-h-[36px] px-3 py-1.5 text-xs font-medium text-white bg-red-600 hover:bg-red-700 disabled:opacity-50 rounded-md"
+                          className="min-h-[42px] sm:min-h-[36px] px-3.5 sm:px-3 py-1.5 text-xs font-medium text-white bg-red-600 hover:bg-red-700 disabled:opacity-50 rounded-lg sm:rounded-md"
                         >
                           {quickBusyFlockId === flock.id ? t('saving') : t('save')}
                         </button>
@@ -693,7 +761,7 @@ export function FlocksView({
                 {quickPanel?.flockId === flock.id && quickPanel.mode === 'expense' && (
                   <form
                     onSubmit={(e) => void submitQuickExpense(e, flock.id)}
-                    className="bg-amber-50/70 border border-amber-200 rounded-lg p-3 space-y-2.5"
+                    className="bg-amber-50/70 border border-amber-200 rounded-xl sm:rounded-lg p-3 space-y-2.5"
                   >
                     <div className="flex items-center justify-between gap-2">
                       <span className="text-xs font-medium text-amber-900">
@@ -703,16 +771,16 @@ export function FlocksView({
                         type="button"
                         onClick={() => setQuickPanel(null)}
                         aria-label={t('close')}
-                        className="p-1 text-amber-800 hover:bg-amber-100 rounded"
+                        className="h-9 w-9 sm:h-auto sm:w-auto sm:p-1 inline-flex items-center justify-center text-amber-800 hover:bg-amber-100 rounded-lg"
                       >
-                        <X className="w-3.5 h-3.5" />
+                        <X className="w-4 h-4 sm:w-3.5 sm:h-3.5" />
                       </button>
                     </div>
                     <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
                       <select
                         value={quickExpCategory}
                         onChange={(e) => setQuickExpCategory(e.target.value as ExpenseCategory)}
-                        className="h-9 px-2.5 bg-white border border-amber-200 rounded-md text-xs focus:outline-none focus:ring-2 focus:ring-amber-500"
+                        className="h-11 sm:h-9 px-2.5 bg-white border border-amber-200 rounded-lg sm:rounded-md text-base sm:text-xs focus:outline-none focus:ring-2 focus:ring-amber-500"
                       >
                         <option value="feed">{t('catFeed')}</option>
                         <option value="medicine">{t('catMedicine')}</option>
@@ -728,14 +796,14 @@ export function FlocksView({
                         placeholder={t('amountTaka')}
                         value={quickExpAmount}
                         onChange={(e) => setQuickExpAmount(e.target.value)}
-                        className="h-9 px-2.5 bg-white border border-amber-200 rounded-md text-xs font-mono tabular-nums focus:outline-none focus:ring-2 focus:ring-amber-500"
+                        className="h-11 sm:h-9 px-2.5 bg-white border border-amber-200 rounded-lg sm:rounded-md text-base sm:text-xs font-mono tabular-nums focus:outline-none focus:ring-2 focus:ring-amber-500"
                       />
                       <input
                         type="text"
                         placeholder={t('quickExpenseNotePlaceholder')}
                         value={quickExpDesc}
                         onChange={(e) => setQuickExpDesc(e.target.value)}
-                        className="h-9 px-2.5 bg-white border border-amber-200 rounded-md text-xs focus:outline-none focus:ring-2 focus:ring-amber-500"
+                        className="h-11 sm:h-9 px-2.5 bg-white border border-amber-200 rounded-lg sm:rounded-md text-base sm:text-xs focus:outline-none focus:ring-2 focus:ring-amber-500"
                       />
                     </div>
                     <div className="flex items-center justify-between gap-2">
@@ -743,7 +811,7 @@ export function FlocksView({
                       <button
                         type="submit"
                         disabled={quickBusyFlockId === flock.id}
-                        className="min-h-[34px] px-3.5 py-1 text-xs font-medium text-white bg-emerald-700 hover:bg-emerald-800 disabled:opacity-50 rounded-md"
+                        className="min-h-[42px] sm:min-h-[34px] px-4 sm:px-3.5 py-1.5 text-xs font-medium text-white bg-emerald-700 hover:bg-emerald-800 disabled:opacity-50 rounded-lg sm:rounded-md"
                       >
                         {quickBusyFlockId === flock.id ? t('saving') : t('save')}
                       </button>
@@ -757,13 +825,13 @@ export function FlocksView({
       )}
 
       {/* Daily Egg Logs Ledger */}
-      <div className="bg-white border border-slate-200 rounded-xl overflow-hidden">
-        <div className="px-5 py-4 border-b border-slate-200 flex items-center justify-between gap-3">
+      <div className="bg-white border border-slate-200 rounded-2xl sm:rounded-xl overflow-hidden">
+        <div className="px-4 sm:px-5 py-4 border-b border-slate-200 flex items-center justify-between gap-3">
           <h2 className="text-base font-semibold text-slate-900">{t('dailyEggLogsTitle')}</h2>
           <button
             type="button"
             onClick={() => openEggModalForFlock()}
-            className="text-xs font-medium text-emerald-700 hover:text-emerald-800 inline-flex items-center gap-1 whitespace-nowrap"
+            className="min-h-[36px] px-2 -mr-2 text-xs font-medium text-emerald-700 hover:text-emerald-800 inline-flex items-center gap-1 whitespace-nowrap"
           >
             <Plus className="w-3.5 h-3.5" />
             {t('logDailyEggsBtn')}
@@ -847,7 +915,7 @@ export function FlocksView({
                       type="button"
                       onClick={() => setConfirmDeleteEggLogId(log.id)}
                       aria-label={t('delete')}
-                      className="h-10 w-10 inline-flex items-center justify-center text-slate-400 hover:text-red-600 rounded-lg shrink-0"
+                      className="h-11 w-11 inline-flex items-center justify-center text-slate-400 hover:text-red-600 rounded-xl shrink-0"
                     >
                       <Trash2 className="w-4 h-4" />
                     </button>
@@ -876,7 +944,7 @@ export function FlocksView({
               placeholder={t('flockNamePlaceholder')}
               value={name}
               onChange={(e) => setName(e.target.value)}
-              className="w-full h-11 px-3 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600"
+              className="w-full h-12 sm:h-11 px-3 border border-slate-300 rounded-lg text-base sm:text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600"
             />
           </div>
 
@@ -888,7 +956,7 @@ export function FlocksView({
               <select
                 value={species}
                 onChange={(e) => setSpecies(e.target.value as BirdSpecies)}
-                className="w-full h-11 px-3 border border-slate-300 rounded-lg text-sm bg-white focus:outline-none focus:ring-2 focus:ring-emerald-600"
+                className="w-full h-12 sm:h-11 px-3 border border-slate-300 rounded-lg text-base sm:text-sm bg-white focus:outline-none focus:ring-2 focus:ring-emerald-600"
               >
                 <option value="chicken">{t('speciesChicken')}</option>
                 <option value="duck">{t('speciesDuck')}</option>
@@ -905,7 +973,7 @@ export function FlocksView({
                 placeholder={lang === 'bn' ? 'যেমন: খাকি ক্যাম্পবেল' : 'e.g. Khaki Campbell'}
                 value={breedLabel}
                 onChange={(e) => setBreedLabel(e.target.value)}
-                className="w-full h-11 px-3 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600"
+                className="w-full h-12 sm:h-11 px-3 border border-slate-300 rounded-lg text-base sm:text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600"
               />
             </div>
           </div>
@@ -918,7 +986,7 @@ export function FlocksView({
               <select
                 value={stage}
                 onChange={(e) => setStage(e.target.value as FlockStage)}
-                className="w-full h-11 px-3 border border-slate-300 rounded-lg text-sm bg-white focus:outline-none focus:ring-2 focus:ring-emerald-600"
+                className="w-full h-12 sm:h-11 px-3 border border-slate-300 rounded-lg text-base sm:text-sm bg-white focus:outline-none focus:ring-2 focus:ring-emerald-600"
               >
                 <option value="brooder">{t('stageBrooder')}</option>
                 <option value="grower">{t('stageGrower')}</option>
@@ -932,7 +1000,7 @@ export function FlocksView({
               <select
                 value={acquisitionType}
                 onChange={(e) => setAcquisitionType(e.target.value as AcquisitionType)}
-                className="w-full h-11 px-3 border border-slate-300 rounded-lg text-sm bg-white focus:outline-none focus:ring-2 focus:ring-emerald-600"
+                className="w-full h-12 sm:h-11 px-3 border border-slate-300 rounded-lg text-base sm:text-sm bg-white focus:outline-none focus:ring-2 focus:ring-emerald-600"
               >
                 <option value="purchased">{t('acquiredPurchased')}</option>
                 <option value="hatched">{t('acquiredHatched')}</option>
@@ -940,9 +1008,9 @@ export function FlocksView({
             </div>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-            <div>
-              <label className="block text-xs font-medium text-slate-700 mb-1">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 sm:gap-3">
+            <div className="flex items-center justify-between gap-3 sm:block">
+              <label className="block text-xs font-medium text-slate-700 sm:mb-1 leading-snug">
                 {lang === 'bn' ? 'মুরগির / পাখির সংখ্যা' : 'Bird Count'}
               </label>
               <input
@@ -951,11 +1019,11 @@ export function FlocksView({
                 required
                 value={birdCount}
                 onChange={(e) => setBirdCount(e.target.value)}
-                className="w-full h-11 px-3 border border-slate-300 rounded-lg text-sm font-mono tabular-nums focus:outline-none focus:ring-2 focus:ring-emerald-600"
+                className="w-28 sm:w-full h-11 px-3 border border-slate-300 rounded-lg text-base sm:text-sm font-mono tabular-nums text-center sm:text-left focus:outline-none focus:ring-2 focus:ring-emerald-600 shrink-0"
               />
             </div>
-            <div>
-              <label className="block text-xs font-medium text-slate-700 mb-1">
+            <div className="flex items-center justify-between gap-3 sm:block">
+              <label className="block text-xs font-medium text-slate-700 sm:mb-1 leading-snug">
                 {t('ageDaysInputLabel')}
               </label>
               <input
@@ -964,7 +1032,7 @@ export function FlocksView({
                 placeholder="0"
                 value={ageDays}
                 onChange={(e) => handleAgeDaysChange(e.target.value)}
-                className="w-full h-11 px-3 border border-slate-300 rounded-lg text-sm font-mono tabular-nums focus:outline-none focus:ring-2 focus:ring-emerald-600"
+                className="w-28 sm:w-full h-11 px-3 border border-slate-300 rounded-lg text-base sm:text-sm font-mono tabular-nums text-center sm:text-left focus:outline-none focus:ring-2 focus:ring-emerald-600 shrink-0"
               />
             </div>
             <div>
@@ -973,7 +1041,7 @@ export function FlocksView({
                 type="date"
                 value={startDate}
                 onChange={(e) => handleStartDateChange(e.target.value)}
-                className="w-full h-11 px-3 border border-slate-300 rounded-lg text-sm font-mono focus:outline-none focus:ring-2 focus:ring-emerald-600"
+                className="w-full h-12 sm:h-11 px-3 border border-slate-300 rounded-lg text-base sm:text-sm font-mono focus:outline-none focus:ring-2 focus:ring-emerald-600"
               />
             </div>
           </div>
@@ -987,24 +1055,24 @@ export function FlocksView({
               type="text"
               value={vaccineNotes}
               onChange={(e) => setVaccineNotes(e.target.value)}
-              className="w-full h-11 px-3 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600"
+              className="w-full h-12 sm:h-11 px-3 border border-slate-300 rounded-lg text-base sm:text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600"
             />
           </div>
 
           {flockError && <p className="text-xs font-medium text-red-600">{flockError}</p>}
 
-          <div className="flex items-center justify-end gap-2 pt-2">
+          <div className="grid grid-cols-2 sm:flex sm:items-center sm:justify-end gap-2.5 sm:gap-2 pt-2">
             <button
               type="button"
               onClick={() => onOpenAddFlockChange(false)}
-              className="min-h-[42px] px-4 py-2 text-sm font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-lg"
+              className="min-h-[46px] sm:min-h-[42px] px-4 py-2 text-sm font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-xl sm:rounded-lg"
             >
               {t('cancel')}
             </button>
             <button
               type="submit"
               disabled={submitting}
-              className="min-h-[42px] px-5 py-2 text-sm font-medium text-white bg-emerald-700 hover:bg-emerald-800 disabled:opacity-50 rounded-lg"
+              className="min-h-[46px] sm:min-h-[42px] px-5 py-2 text-sm font-medium text-white bg-emerald-700 hover:bg-emerald-800 disabled:opacity-50 rounded-xl sm:rounded-lg"
             >
               {submitting ? t('saving') : t('save')}
             </button>
@@ -1027,7 +1095,7 @@ export function FlocksView({
               <select
                 value={eggFlockId}
                 onChange={(e) => setEggFlockId(e.target.value)}
-                className="w-full h-11 px-3 border border-slate-300 rounded-lg text-sm bg-white focus:outline-none focus:ring-2 focus:ring-emerald-600"
+                className="w-full h-12 sm:h-11 px-3 border border-slate-300 rounded-lg text-base sm:text-sm bg-white focus:outline-none focus:ring-2 focus:ring-emerald-600"
               >
                 {activeFlocks.map((f) => (
                   <option key={f.id} value={f.id}>
@@ -1042,14 +1110,14 @@ export function FlocksView({
                 type="date"
                 value={logDate}
                 onChange={(e) => setLogDate(e.target.value)}
-                className="w-full h-11 px-3 border border-slate-300 rounded-lg text-sm font-mono focus:outline-none focus:ring-2 focus:ring-emerald-600"
+                className="w-full h-12 sm:h-11 px-3 border border-slate-300 rounded-lg text-base sm:text-sm font-mono focus:outline-none focus:ring-2 focus:ring-emerald-600"
               />
             </div>
           </div>
 
-          <div className="grid grid-cols-3 gap-3">
-            <div>
-              <label className="block text-xs font-medium text-slate-700 mb-1">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 sm:gap-3">
+            <div className="flex items-center justify-between gap-3 sm:block">
+              <label className="block text-xs font-medium text-slate-700 sm:mb-1 leading-snug">
                 {t('totalEggsCollected')}
               </label>
               <input
@@ -1063,11 +1131,11 @@ export function FlocksView({
                   const cr = Number(crackedEggs) || 0;
                   setFertileEggs(String(Math.max(0, tot - cr)));
                 }}
-                className="w-full h-11 px-3 border border-slate-300 rounded-lg text-sm font-mono tabular-nums focus:outline-none focus:ring-2 focus:ring-emerald-600"
+                className="w-28 sm:w-full h-11 px-3 border border-slate-300 rounded-lg text-base sm:text-sm font-mono tabular-nums text-center sm:text-left focus:outline-none focus:ring-2 focus:ring-emerald-600 shrink-0"
               />
             </div>
-            <div>
-              <label className="block text-xs font-medium text-slate-700 mb-1">
+            <div className="flex items-center justify-between gap-3 sm:block">
+              <label className="block text-xs font-medium text-slate-700 sm:mb-1 leading-snug">
                 {t('fertileEggsCount')}
               </label>
               <input
@@ -1075,11 +1143,11 @@ export function FlocksView({
                 min={0}
                 value={fertileEggs}
                 onChange={(e) => setFertileEggs(e.target.value)}
-                className="w-full h-11 px-3 border border-slate-300 rounded-lg text-sm font-mono tabular-nums focus:outline-none focus:ring-2 focus:ring-emerald-600"
+                className="w-28 sm:w-full h-11 px-3 border border-slate-300 rounded-lg text-base sm:text-sm font-mono tabular-nums text-center sm:text-left focus:outline-none focus:ring-2 focus:ring-emerald-600 shrink-0"
               />
             </div>
-            <div>
-              <label className="block text-xs font-medium text-slate-700 mb-1">
+            <div className="flex items-center justify-between gap-3 sm:block">
+              <label className="block text-xs font-medium text-slate-700 sm:mb-1 leading-snug">
                 {t('crackedEggsCount')}
               </label>
               <input
@@ -1094,7 +1162,7 @@ export function FlocksView({
                     setFertileEggs(String(Math.max(0, tot - cr)));
                   }
                 }}
-                className="w-full h-11 px-3 border border-slate-300 rounded-lg text-sm font-mono tabular-nums focus:outline-none focus:ring-2 focus:ring-emerald-600"
+                className="w-28 sm:w-full h-11 px-3 border border-slate-300 rounded-lg text-base sm:text-sm font-mono tabular-nums text-center sm:text-left focus:outline-none focus:ring-2 focus:ring-emerald-600 shrink-0"
               />
             </div>
           </div>
@@ -1105,24 +1173,24 @@ export function FlocksView({
               type="text"
               value={eggNotes}
               onChange={(e) => setEggNotes(e.target.value)}
-              className="w-full h-11 px-3 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600"
+              className="w-full h-12 sm:h-11 px-3 border border-slate-300 rounded-lg text-base sm:text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600"
             />
           </div>
 
           {eggError && <p className="text-xs font-medium text-red-600">{eggError}</p>}
 
-          <div className="flex items-center justify-end gap-2 pt-2">
+          <div className="grid grid-cols-2 sm:flex sm:items-center sm:justify-end gap-2.5 sm:gap-2 pt-2">
             <button
               type="button"
               onClick={() => onOpenLogEggsChange(false)}
-              className="min-h-[42px] px-4 py-2 text-sm font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-lg"
+              className="min-h-[46px] sm:min-h-[42px] px-4 py-2 text-sm font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-xl sm:rounded-lg"
             >
               {t('cancel')}
             </button>
             <button
               type="submit"
               disabled={submitting || activeFlocks.length === 0}
-              className="min-h-[42px] px-5 py-2 text-sm font-medium text-white bg-emerald-700 hover:bg-emerald-800 disabled:opacity-50 rounded-lg"
+              className="min-h-[46px] sm:min-h-[42px] px-5 py-2 text-sm font-medium text-white bg-emerald-700 hover:bg-emerald-800 disabled:opacity-50 rounded-xl sm:rounded-lg"
             >
               {submitting ? t('saving') : t('save')}
             </button>
@@ -1147,7 +1215,7 @@ export function FlocksView({
                 required
                 value={editName}
                 onChange={(e) => setEditName(e.target.value)}
-                className="w-full h-11 px-3 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600"
+                className="w-full h-12 sm:h-11 px-3 border border-slate-300 rounded-lg text-base sm:text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600"
               />
             </div>
 
@@ -1159,7 +1227,7 @@ export function FlocksView({
                 <select
                   value={editStage}
                   onChange={(e) => setEditStage(e.target.value as FlockStage)}
-                  className="w-full h-11 px-3 border border-slate-300 rounded-lg text-sm bg-white focus:outline-none focus:ring-2 focus:ring-emerald-600"
+                  className="w-full h-12 sm:h-11 px-3 border border-slate-300 rounded-lg text-base sm:text-sm bg-white focus:outline-none focus:ring-2 focus:ring-emerald-600"
                 >
                   <option value="brooder">{t('stageBrooder')}</option>
                   <option value="grower">{t('stageGrower')}</option>
@@ -1173,7 +1241,7 @@ export function FlocksView({
                 <select
                   value={editStatus}
                   onChange={(e) => setEditStatus(e.target.value as 'active' | 'sold_out')}
-                  className="w-full h-11 px-3 border border-slate-300 rounded-lg text-sm bg-white focus:outline-none focus:ring-2 focus:ring-emerald-600"
+                  className="w-full h-12 sm:h-11 px-3 border border-slate-300 rounded-lg text-base sm:text-sm bg-white focus:outline-none focus:ring-2 focus:ring-emerald-600"
                 >
                   <option value="active">{lang === 'bn' ? 'চলমান (Active)' : 'Active'}</option>
                   <option value="sold_out">{lang === 'bn' ? 'বিক্রি শেষ / বন্ধ' : 'Sold Out / Closed'}</option>
@@ -1181,9 +1249,9 @@ export function FlocksView({
               </div>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-              <div>
-                <label className="block text-xs font-medium text-slate-700 mb-1">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 sm:gap-3">
+              <div className="flex items-center justify-between gap-3 sm:block">
+                <label className="block text-xs font-medium text-slate-700 sm:mb-1 leading-snug">
                   {lang === 'bn' ? 'বর্তমান সংখ্যা' : 'Current Count'}
                 </label>
                 <input
@@ -1191,11 +1259,11 @@ export function FlocksView({
                   min={0}
                   value={editBirdCount}
                   onChange={(e) => setEditBirdCount(e.target.value)}
-                  className="w-full h-11 px-3 border border-slate-300 rounded-lg text-sm font-mono tabular-nums focus:outline-none focus:ring-2 focus:ring-emerald-600"
+                  className="w-28 sm:w-full h-11 px-3 border border-slate-300 rounded-lg text-base sm:text-sm font-mono tabular-nums text-center sm:text-left focus:outline-none focus:ring-2 focus:ring-emerald-600 shrink-0"
                 />
               </div>
-              <div>
-                <label className="block text-xs font-medium text-slate-700 mb-1">
+              <div className="flex items-center justify-between gap-3 sm:block">
+                <label className="block text-xs font-medium text-slate-700 sm:mb-1 leading-snug">
                   {t('ageDaysInputLabel')}
                 </label>
                 <input
@@ -1210,11 +1278,11 @@ export function FlocksView({
                       setEditStartDate(addDaysISO(todayISO(), -days));
                     }
                   }}
-                  className="w-full h-11 px-3 border border-slate-300 rounded-lg text-sm font-mono tabular-nums focus:outline-none focus:ring-2 focus:ring-emerald-600"
+                  className="w-28 sm:w-full h-11 px-3 border border-slate-300 rounded-lg text-base sm:text-sm font-mono tabular-nums text-center sm:text-left focus:outline-none focus:ring-2 focus:ring-emerald-600 shrink-0"
                 />
               </div>
-              <div>
-                <label className="block text-xs font-medium text-slate-700 mb-1">
+              <div className="flex items-center justify-between gap-3 sm:block">
+                <label className="block text-xs font-medium text-slate-700 sm:mb-1 leading-snug">
                   {lang === 'bn' ? 'নতুন মৃত্যু বাদ দিন' : 'Deduct Mortality'}
                 </label>
                 <input
@@ -1223,7 +1291,7 @@ export function FlocksView({
                   max={Number(editBirdCount) || 0}
                   value={mortCount}
                   onChange={(e) => setMortCount(e.target.value)}
-                  className="w-full h-11 px-3 border border-slate-300 rounded-lg text-sm font-mono tabular-nums focus:outline-none focus:ring-2 focus:ring-emerald-600"
+                  className="w-28 sm:w-full h-11 px-3 border border-slate-300 rounded-lg text-base sm:text-sm font-mono tabular-nums text-center sm:text-left focus:outline-none focus:ring-2 focus:ring-emerald-600 shrink-0"
                 />
               </div>
             </div>
@@ -1236,22 +1304,22 @@ export function FlocksView({
                 type="text"
                 value={editVaccine}
                 onChange={(e) => setEditVaccine(e.target.value)}
-                className="w-full h-11 px-3 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600"
+                className="w-full h-12 sm:h-11 px-3 border border-slate-300 rounded-lg text-base sm:text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600"
               />
             </div>
 
-            <div className="flex items-center justify-end gap-2 pt-2">
+            <div className="grid grid-cols-2 sm:flex sm:items-center sm:justify-end gap-2.5 sm:gap-2 pt-2">
               <button
                 type="button"
                 onClick={() => setEditingFlock(null)}
-                className="min-h-[42px] px-4 py-2 text-sm font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-lg"
+                className="min-h-[46px] sm:min-h-[42px] px-4 py-2 text-sm font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-xl sm:rounded-lg"
               >
                 {t('cancel')}
               </button>
               <button
                 type="submit"
                 disabled={submitting}
-                className="min-h-[42px] px-5 py-2 text-sm font-medium text-white bg-emerald-700 hover:bg-emerald-800 disabled:opacity-50 rounded-lg"
+                className="min-h-[46px] sm:min-h-[42px] px-5 py-2 text-sm font-medium text-white bg-emerald-700 hover:bg-emerald-800 disabled:opacity-50 rounded-xl sm:rounded-lg"
               >
                 {submitting ? t('saving') : t('save')}
               </button>
@@ -1279,14 +1347,14 @@ export function FlocksView({
               ? 'আপনি কি এই ডিমের রেকর্ডটি মুছে ফেলতে চান?'
               : 'Are you sure you want to delete this egg log?'}
           </p>
-          <div className="flex items-center justify-end gap-2">
+          <div className="grid grid-cols-2 sm:flex sm:items-center sm:justify-end gap-2.5 sm:gap-2">
             <button
               type="button"
               onClick={() => {
                 setConfirmDeleteFlock(null);
                 setConfirmDeleteEggLogId(null);
               }}
-              className="min-h-[42px] px-4 py-2 text-sm font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-lg"
+              className="min-h-[46px] sm:min-h-[42px] px-4 py-2 text-sm font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-xl sm:rounded-lg"
             >
               {t('cancel')}
             </button>
@@ -1303,7 +1371,7 @@ export function FlocksView({
                   await onDeleteEggLog(id);
                 }
               }}
-              className="min-h-[42px] px-4 py-2 text-sm font-medium text-white bg-red-600 hover:bg-red-700 rounded-lg"
+              className="min-h-[46px] sm:min-h-[42px] px-4 py-2 text-sm font-medium text-white bg-red-600 hover:bg-red-700 rounded-xl sm:rounded-lg"
             >
               {t('delete')}
             </button>

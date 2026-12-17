@@ -85,11 +85,11 @@ export function AppLockScreen({ lang, t, onUnlock, onSwitchLang }: AppLockScreen
             />
             <span className="text-sm font-bold tracking-tight text-slate-900">{t('brandName')}</span>
           </div>
-          <div className="inline-flex items-center p-0.5 bg-slate-100 rounded-lg">
+          <div className="inline-flex items-center p-1 bg-slate-100 rounded-xl">
             <button
               type="button"
               onClick={() => onSwitchLang('bn')}
-              className={`px-2 py-1 text-xs font-medium rounded-md ${
+              className={`min-h-[34px] px-3 py-1 text-xs font-medium rounded-lg ${
                 lang === 'bn' ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-600'
               }`}
             >
@@ -98,7 +98,7 @@ export function AppLockScreen({ lang, t, onUnlock, onSwitchLang }: AppLockScreen
             <button
               type="button"
               onClick={() => onSwitchLang('en')}
-              className={`px-2 py-1 text-xs font-medium rounded-md ${
+              className={`min-h-[34px] px-3 py-1 text-xs font-medium rounded-lg ${
                 lang === 'en' ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-600'
               }`}
             >

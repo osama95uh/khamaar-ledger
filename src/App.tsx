@@ -2,8 +2,11 @@ import { useCallback, useEffect, useState } from 'react';
 import {
   Banknote,
   Bird,
+  Egg,
   LayoutDashboard,
   Lock,
+  Menu,
+  Plus,
   Receipt,
   Scale,
   ShieldCheck,
@@ -14,6 +17,7 @@ import { AppLockScreen } from './components/AppLockScreen.tsx';
 import { FeedMixView } from './components/FeedMixView.tsx';
 import { FlocksView } from './components/FlocksView.tsx';
 import { IncubatorView } from './components/IncubatorView.tsx';
+import { Modal } from './components/Modal.tsx';
 import { OfflineIndicator } from './components/OfflineIndicator.tsx';
 import { type ActiveTab, OverviewView } from './components/OverviewView.tsx';
 import { PinSettingsModal } from './components/PinSettingsModal.tsx';
@@ -57,11 +61,12 @@ export default function App() {
   const [toast, setToast] = useState('');
   const [incomingBackupFile, setIncomingBackupFile] = useState<File | null>(null);
 
-  // App Lock State
+  // App Lock & Mobile Drawer State
   const [lockChecking, setLockChecking] = useState(true);
   const [pinEnabled, setPinEnabled] = useState(false);
   const [isLocked, setIsLocked] = useState(false);
   const [openPinModal, setOpenPinModal] = useState(false);
+  const [openMobileMenu, setOpenMobileMenu] = useState(false);
 
   // Modal triggers across tabs
   const [openBatchModal, setOpenBatchModal] = useState(false);
@@ -210,7 +215,7 @@ export default function App() {
     {
       id: 'flocks',
       label: t('navFlocks'),
-      shortMobile: lang === 'bn' ? 'ফ্লক/ডিম' : 'Flocks',
+      shortMobile: lang === 'bn' ? 'ফ্লক' : 'Flocks',
       icon: Bird,
     },
     {
@@ -356,12 +361,12 @@ export default function App() {
       {/* Main Content Area */}
       <div className="flex-1 lg:pl-60 flex flex-col min-h-screen">
         {/* Top Header */}
-        <header className="sticky top-0 z-20 h-14 sm:h-16 bg-white/95 backdrop-blur-sm border-b border-slate-200 px-4 sm:px-6 flex items-center justify-between gap-4">
+        <header className="sticky top-0 z-20 h-14 sm:h-16 bg-white/95 backdrop-blur-md border-b border-slate-200 px-4 sm:px-6 flex items-center justify-between gap-3">
           <div className="flex items-center gap-2.5 min-w-0">
             <img
               src="/assets/aistudio/ic_launcher_round_add712b1.png"
               alt={t('brandName')}
-              className="lg:hidden w-7 h-7 rounded-full object-cover shrink-0 border border-slate-200"
+              className="lg:hidden w-8 h-8 rounded-full object-cover shrink-0 border border-slate-200"
             />
             <span className="lg:hidden text-base font-bold tracking-tight text-slate-900 whitespace-nowrap">
               {t('brandName')}
@@ -372,43 +377,42 @@ export default function App() {
           </div>
 
           <div className="flex items-center gap-2 shrink-0">
-            <button
-              type="button"
-              onClick={() => setOpenPinModal(true)}
-              aria-label={t('appLockBtn')}
-              title={t('appLockBtn')}
-              className={`lg:hidden h-9 w-9 inline-flex items-center justify-center rounded-lg border ${
-                pinEnabled
-                  ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
-                  : 'bg-slate-100 text-slate-600 border-slate-200'
-              }`}
-            >
-              {pinEnabled ? <ShieldCheck className="w-4 h-4" /> : <Lock className="w-4 h-4" />}
-            </button>
-            <div className="lg:hidden">
-              <PWAInstallButton lang={lang} compact />
-            </div>
-            {/* Mobile language switcher */}
-            <div className="lg:hidden inline-flex items-center p-0.5 bg-slate-100 rounded-lg">
+            {/* Compact Mobile Language Switcher */}
+            <div className="lg:hidden inline-flex items-center p-0.5 bg-slate-100 rounded-xl">
               <button
                 type="button"
                 onClick={() => switchLang('bn')}
-                className={`px-2.5 py-1.5 text-xs font-medium rounded-md whitespace-nowrap ${
+                className={`min-h-[36px] px-2.5 py-1 text-xs font-medium rounded-lg whitespace-nowrap ${
                   lang === 'bn' ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-600'
                 }`}
               >
-                বাংলা
+                বাং
               </button>
               <button
                 type="button"
                 onClick={() => switchLang('en')}
-                className={`px-2.5 py-1.5 text-xs font-medium rounded-md whitespace-nowrap ${
+                className={`min-h-[36px] px-2.5 py-1 text-xs font-medium rounded-lg whitespace-nowrap ${
                   lang === 'en' ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-600'
                 }`}
               >
                 EN
               </button>
             </div>
+
+            {/* Mobile Tools & Settings Drawer Trigger */}
+            <button
+              type="button"
+              onClick={() => setOpenMobileMenu(true)}
+              aria-label={lang === 'bn' ? 'আরও টুলস ও সেটিংস' : 'Tools & Settings'}
+              className={`lg:hidden min-h-[40px] px-3 py-1.5 text-xs font-medium rounded-xl border inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 transition-colors ${
+                activeTab === 'feedmix'
+                  ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
+                  : 'bg-white text-slate-700 border-slate-200 active:bg-slate-100'
+              }`}
+            >
+              <Menu className="w-4 h-4 shrink-0" />
+              <span>{lang === 'bn' ? 'আরও' : 'Tools'}</span>
+            </button>
 
             <button
               type="button"
@@ -421,24 +425,8 @@ export default function App() {
           </div>
         </header>
 
-        {/* Mobile Quick Tool Strip for Feed Mix Calculator */}
-        <div className="lg:hidden bg-white border-b border-slate-200 px-4 py-2">
-          <button
-            type="button"
-            onClick={() => setActiveTab('feedmix')}
-            className={`w-full min-h-[38px] px-3 py-1.5 text-xs font-medium rounded-lg border inline-flex items-center justify-center gap-1.5 transition-colors ${
-              activeTab === 'feedmix'
-                ? 'bg-emerald-700 text-white border-emerald-700'
-                : 'bg-emerald-50 text-emerald-800 border-emerald-200 hover:bg-emerald-100'
-            }`}
-          >
-            <Scale className="w-3.5 h-3.5 shrink-0" />
-            <span className="truncate">{t('navFeedMix')}</span>
-          </button>
-        </div>
-
         {/* Viewport Container */}
-        <main className="flex-1 w-full max-w-6xl mx-auto px-4 sm:px-6 py-5 sm:py-7 pb-24 lg:pb-10">
+        <main className="flex-1 w-full max-w-6xl mx-auto px-4 sm:px-6 py-4 sm:py-7 pb-[calc(5.25rem+env(safe-area-inset-bottom))] lg:pb-10">
           {loading ? (
             <div className="space-y-5">
               <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
@@ -663,31 +651,185 @@ export default function App() {
         </main>
       </div>
 
-      {/* Mobile Bottom Navigation Bar (<= 64px high) */}
+      {/* Mobile Bottom Navigation Bar */}
       <nav
         aria-label="Mobile Navigation"
-        className="lg:hidden fixed bottom-0 inset-x-0 z-30 h-16 bg-white border-t border-slate-200 grid grid-cols-5"
+        className="lg:hidden fixed bottom-0 inset-x-0 z-30 bg-white/95 backdrop-blur-md border-t border-slate-200 pb-safe"
       >
-        {mobileBottomItems.map((item) => {
-          const Icon = item.icon;
-          const active = activeTab === item.id;
-          return (
+        <div className="h-16 grid grid-cols-5">
+          {mobileBottomItems.map((item) => {
+            const Icon = item.icon;
+            const active = activeTab === item.id;
+            return (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => setActiveTab(item.id)}
+                className={`relative flex flex-col items-center justify-center gap-1 px-1 transition-colors ${
+                  active ? 'text-emerald-700 font-semibold' : 'text-slate-500 hover:text-slate-900'
+                }`}
+              >
+                {active && (
+                  <span
+                    aria-hidden="true"
+                    className="absolute top-0 inset-x-4 h-0.5 rounded-b-full bg-emerald-700"
+                  />
+                )}
+                <Icon className="w-5 h-5 shrink-0" />
+                <span className="text-[11px] leading-none truncate max-w-full">
+                  {item.shortMobile}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+      </nav>
+
+      {/* Mobile Tools & Settings Drawer */}
+      <Modal
+        open={openMobileMenu}
+        onClose={() => setOpenMobileMenu(false)}
+        title={lang === 'bn' ? 'টুলস ও সেটিংস' : 'Tools & Settings'}
+      >
+        <div className="space-y-4">
+          {data && (
+            <div className="bg-slate-50 border border-slate-200 rounded-2xl px-4 py-3 flex items-center justify-between text-xs">
+              <span className="font-medium text-slate-600">
+                {lang === 'bn' ? 'ইনকিউবেটর চালু আছে' : 'Incubator Load'}
+              </span>
+              <span className="font-mono tabular-nums text-sm font-semibold text-slate-900">
+                {data.activeEggsInIncubator} / {data.incubatorCapacity} {t('eggsUnit')}
+              </span>
+            </div>
+          )}
+
+          <div>
+            <div className="text-xs font-semibold text-slate-500 mb-2">
+              {lang === 'bn' ? 'দ্রুত কাজ ও ক্যালকুলেটর' : 'Quick Tools & Entry'}
+            </div>
+            <div className="grid grid-cols-3 gap-2">
+              <button
+                type="button"
+                onClick={() => {
+                  setOpenMobileMenu(false);
+                  setActiveTab('feedmix');
+                }}
+                className={`min-h-[76px] p-2.5 rounded-2xl border flex flex-col items-center justify-center gap-1.5 text-center transition-colors ${
+                  activeTab === 'feedmix'
+                    ? 'bg-emerald-700 text-white border-emerald-700'
+                    : 'bg-emerald-50 text-emerald-900 border-emerald-200 active:bg-emerald-100'
+                }`}
+              >
+                <Scale className="w-5 h-5 shrink-0" />
+                <span className="text-[11px] font-semibold leading-tight">
+                  {lang === 'bn' ? 'ফিড মিক্স' : 'Feed Mix'}
+                </span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => {
+                  setOpenMobileMenu(false);
+                  handleQuickAction('batch');
+                }}
+                className="min-h-[76px] p-2.5 rounded-2xl border border-slate-200 bg-white text-slate-800 active:bg-slate-100 flex flex-col items-center justify-center gap-1.5 text-center transition-colors"
+              >
+                <Thermometer className="w-5 h-5 text-emerald-700 shrink-0" />
+                <span className="text-[11px] font-medium leading-tight">{t('quickSetEggs')}</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => {
+                  setOpenMobileMenu(false);
+                  handleQuickAction('eggs');
+                }}
+                className="min-h-[76px] p-2.5 rounded-2xl border border-slate-200 bg-white text-slate-800 active:bg-slate-100 flex flex-col items-center justify-center gap-1.5 text-center transition-colors"
+              >
+                <Egg className="w-5 h-5 text-amber-600 shrink-0" />
+                <span className="text-[11px] font-medium leading-tight">{t('quickLogEggs')}</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => {
+                  setOpenMobileMenu(false);
+                  handleQuickAction('sale');
+                }}
+                className="min-h-[76px] p-2.5 rounded-2xl border border-slate-200 bg-white text-slate-800 active:bg-slate-100 flex flex-col items-center justify-center gap-1.5 text-center transition-colors"
+              >
+                <Banknote className="w-5 h-5 text-emerald-700 shrink-0" />
+                <span className="text-[11px] font-medium leading-tight">{t('quickSellChicks')}</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => {
+                  setOpenMobileMenu(false);
+                  handleQuickAction('expense');
+                }}
+                className="min-h-[76px] p-2.5 rounded-2xl border border-slate-200 bg-white text-slate-800 active:bg-slate-100 flex flex-col items-center justify-center gap-1.5 text-center transition-colors"
+              >
+                <Plus className="w-5 h-5 text-slate-700 shrink-0" />
+                <span className="text-[11px] font-medium leading-tight">{t('quickAddExpense')}</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => {
+                  setOpenMobileMenu(false);
+                  setActiveTab('accounts');
+                }}
+                className="min-h-[76px] p-2.5 rounded-2xl border border-slate-200 bg-white text-slate-800 active:bg-slate-100 flex flex-col items-center justify-center gap-1.5 text-center transition-colors"
+              >
+                <Receipt className="w-5 h-5 text-slate-700 shrink-0" />
+                <span className="text-[11px] font-medium leading-tight">
+                  {lang === 'bn' ? 'হিসাব ও ব্যাকআপ' : 'Accounts'}
+                </span>
+              </button>
+            </div>
+          </div>
+
+          <div className="pt-2 border-t border-slate-100 space-y-2.5">
             <button
-              key={item.id}
               type="button"
-              onClick={() => setActiveTab(item.id)}
-              className={`flex flex-col items-center justify-center gap-1 px-1 transition-colors ${
-                active ? 'text-emerald-700 font-semibold' : 'text-slate-500 hover:text-slate-900'
+              onClick={() => {
+                setOpenMobileMenu(false);
+                setOpenPinModal(true);
+              }}
+              className={`w-full min-h-[48px] px-4 py-2.5 text-sm font-medium rounded-2xl border flex items-center justify-between transition-colors ${
+                pinEnabled
+                  ? 'bg-emerald-50 text-emerald-900 border-emerald-200'
+                  : 'bg-slate-50 text-slate-800 border-slate-200'
               }`}
             >
-              <Icon className="w-5 h-5 shrink-0" />
-              <span className="text-[11px] leading-none truncate max-w-full">
-                {item.shortMobile}
+              <span className="inline-flex items-center gap-2.5">
+                {pinEnabled ? (
+                  <ShieldCheck className="w-4 h-4 text-emerald-700 shrink-0" />
+                ) : (
+                  <Lock className="w-4 h-4 text-slate-600 shrink-0" />
+                )}
+                <span>{t('appLockBtn')}</span>
+              </span>
+              <span
+                className={`text-xs font-semibold ${
+                  pinEnabled ? 'text-emerald-700' : 'text-slate-500'
+                }`}
+              >
+                {pinEnabled
+                  ? lang === 'bn'
+                    ? 'চালু'
+                    : 'Active'
+                  : lang === 'bn'
+                  ? 'বন্ধ'
+                  : 'Off'}
               </span>
             </button>
-          );
-        })}
-      </nav>
+
+            <PWAInstallButton lang={lang} />
+          </div>
+        </div>
+      </Modal>
 
       <OfflineIndicator lang={lang} />
 
@@ -722,7 +864,7 @@ export default function App() {
       {toast && (
         <div
           role="status"
-          className="fixed bottom-20 lg:bottom-6 right-4 z-50 bg-slate-900 text-white text-xs sm:text-sm font-medium px-4 py-2.5 rounded-lg shadow-md"
+          className="fixed bottom-[calc(4.75rem+env(safe-area-inset-bottom))] lg:bottom-6 left-4 right-4 sm:left-auto sm:right-4 z-50 bg-slate-900 text-white text-xs sm:text-sm font-medium px-4 py-3 sm:py-2.5 rounded-xl sm:rounded-lg shadow-lg text-center sm:text-left"
         >
           {toast}
         </div>

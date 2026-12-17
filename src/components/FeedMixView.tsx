@@ -311,7 +311,7 @@ export function FeedMixView({
             ]);
             setFormError('');
           }}
-          className="min-h-[40px] px-3.5 py-2 text-xs font-medium text-slate-700 bg-white hover:bg-slate-50 border border-slate-200 rounded-lg inline-flex items-center gap-1.5 self-start sm:self-auto"
+          className="min-h-[44px] sm:min-h-[40px] px-3.5 py-2 text-xs font-medium text-slate-700 bg-white hover:bg-slate-50 border border-slate-200 rounded-xl sm:rounded-lg inline-flex items-center gap-1.5 self-start sm:self-auto"
         >
           <RotateCcw className="w-3.5 h-3.5" />
           {lang === 'bn' ? 'নতুন খালি হিসাব' : 'Clear Form'}
@@ -319,52 +319,52 @@ export function FeedMixView({
       </div>
 
       {/* Live Cost & Quantity KPI Strip */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
-        <div className="bg-white border border-slate-200 rounded-xl p-4">
-          <div className="text-xs font-medium text-slate-500">{t('feedMixTotalWeight')}</div>
-          <div className="mt-1.5 font-mono tabular-nums text-2xl font-bold text-slate-900">
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-4">
+        <div className="bg-white border border-slate-200 rounded-2xl sm:rounded-xl p-3.5 sm:p-4">
+          <div className="text-xs font-medium text-slate-500 leading-snug">{t('feedMixTotalWeight')}</div>
+          <div className="mt-1 sm:mt-1.5 font-mono tabular-nums text-lg sm:text-2xl font-bold text-slate-900">
             {computedRows.totalWeightKg.toFixed(2)}{' '}
             <span className="text-xs font-medium text-slate-500">kg</span>
           </div>
-          <div className="mt-1 text-[11px] font-mono text-slate-500">
+          <div className="mt-0.5 sm:mt-1 text-[11px] font-mono text-slate-500">
             {Math.round(computedRows.totalWeightKg * 1000).toLocaleString('en-IN')} g
           </div>
         </div>
 
-        <div className="bg-white border border-slate-200 rounded-xl p-4">
-          <div className="text-xs font-medium text-slate-500">{t('feedMixTotalCost')}</div>
-          <div className="mt-1.5 font-mono tabular-nums text-2xl font-bold text-emerald-700">
+        <div className="bg-white border border-slate-200 rounded-2xl sm:rounded-xl p-3.5 sm:p-4">
+          <div className="text-xs font-medium text-slate-500 leading-snug">{t('feedMixTotalCost')}</div>
+          <div className="mt-1 sm:mt-1.5 font-mono tabular-nums text-lg sm:text-2xl font-bold text-emerald-700">
             {formatTaka(computedRows.totalCost)}
           </div>
-          <div className="mt-1 text-[11px] text-slate-500">
+          <div className="mt-0.5 sm:mt-1 text-[11px] text-slate-500">
             {computedRows.items.filter((i) => i.quantityKg > 0).length}{' '}
             {lang === 'bn' ? 'টি উপাদান' : 'ingredients'}
           </div>
         </div>
 
-        <div className="bg-emerald-50/70 border border-emerald-200 rounded-xl p-4">
-          <div className="text-xs font-medium text-emerald-900">{t('feedMixCostPerKg')}</div>
-          <div className="mt-1.5 font-mono tabular-nums text-2xl font-bold text-emerald-800">
+        <div className="bg-emerald-50/70 border border-emerald-200 rounded-2xl sm:rounded-xl p-3.5 sm:p-4">
+          <div className="text-xs font-medium text-emerald-900 leading-snug">{t('feedMixCostPerKg')}</div>
+          <div className="mt-1 sm:mt-1.5 font-mono tabular-nums text-lg sm:text-2xl font-bold text-emerald-800">
             ৳{computedRows.costPerKg.toFixed(2)}
           </div>
-          <div className="mt-1 text-[11px] text-emerald-700">
+          <div className="mt-0.5 sm:mt-1 text-[11px] text-emerald-700">
             {lang === 'bn' ? 'প্রতি কেজি খাবারের দাম' : 'Per 1 kg mixed feed'}
           </div>
         </div>
 
-        <div className="bg-white border border-slate-200 rounded-xl p-4">
-          <div className="text-xs font-medium text-slate-500">{t('feedMixCostPerBag')}</div>
-          <div className="mt-1.5 font-mono tabular-nums text-2xl font-bold text-slate-900">
+        <div className="bg-white border border-slate-200 rounded-2xl sm:rounded-xl p-3.5 sm:p-4">
+          <div className="text-xs font-medium text-slate-500 leading-snug">{t('feedMixCostPerBag')}</div>
+          <div className="mt-1 sm:mt-1.5 font-mono tabular-nums text-lg sm:text-2xl font-bold text-slate-900">
             {formatTaka(computedRows.costPer50Kg)}
           </div>
-          <div className="mt-1 text-[11px] text-slate-500">
+          <div className="mt-0.5 sm:mt-1 text-[11px] text-slate-500">
             {lang === 'bn' ? '৫০ কেজি বস্তা হিসাবে' : 'Equivalent 50 kg bag'}
           </div>
         </div>
       </div>
 
       {/* Main Calculator Panel */}
-      <div className="bg-white border border-slate-200 rounded-xl p-4 sm:p-5 space-y-5">
+      <div className="bg-white border border-slate-200 rounded-2xl sm:rounded-xl p-4 sm:p-5 space-y-5">
         {/* Name + Scale Bar */}
         <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
           <div>
@@ -376,7 +376,7 @@ export function FeedMixView({
               value={recipeName}
               onChange={(e) => setRecipeName(e.target.value)}
               placeholder={t('feedMixRecipePlaceholder')}
-              className="w-full h-10 px-3 bg-white border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600"
+              className="w-full h-11 sm:h-10 px-3 bg-white border border-slate-300 rounded-lg text-base sm:text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600"
             />
           </div>
           <div>
@@ -386,7 +386,7 @@ export function FeedMixView({
               value={recipeNotes}
               onChange={(e) => setRecipeNotes(e.target.value)}
               placeholder={lang === 'bn' ? 'যেমন: ডিম পাড়া মুরগির জন্য' : 'e.g. For laying hens'}
-              className="w-full h-10 px-3 bg-white border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600"
+              className="w-full h-11 sm:h-10 px-3 bg-white border border-slate-300 rounded-lg text-base sm:text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600"
             />
           </div>
           <div>
@@ -400,12 +400,12 @@ export function FeedMixView({
                 step="any"
                 value={targetScaleKg}
                 onChange={(e) => setTargetScaleKg(e.target.value)}
-                className="w-full h-10 px-3 bg-white border border-slate-300 rounded-lg text-sm font-mono tabular-nums focus:outline-none focus:ring-2 focus:ring-emerald-600"
+                className="w-full h-11 sm:h-10 px-3 bg-white border border-slate-300 rounded-lg text-base sm:text-sm font-mono tabular-nums focus:outline-none focus:ring-2 focus:ring-emerald-600"
               />
               <button
                 type="button"
                 onClick={handleScaleToTarget}
-                className="h-10 px-3 text-xs font-medium text-emerald-800 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 rounded-lg inline-flex items-center gap-1.5 whitespace-nowrap shrink-0"
+                className="min-h-[44px] sm:min-h-[40px] px-3.5 text-xs font-medium text-emerald-800 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 rounded-lg inline-flex items-center gap-1.5 whitespace-nowrap shrink-0"
               >
                 <Scale className="w-3.5 h-3.5" />
                 {lang === 'bn' ? 'স্কেল' : 'Scale'}
@@ -414,22 +414,38 @@ export function FeedMixView({
           </div>
         </div>
 
-        {/* Quick Preset Chips */}
+        {/* Quick Preset Chips (Horizontal swipe strip on phone) */}
         <div className="space-y-1.5">
           <div className="text-xs font-medium text-slate-500">
             {lang === 'bn' ? 'দ্রুত সাধারণ উপাদান যোগ করুন:' : 'Quick-add common ingredients:'}
           </div>
-          <div className="flex flex-wrap gap-1.5">
+          <div className="flex overflow-x-auto no-scrollbar gap-2 -mx-4 px-4 pb-1 sm:mx-0 sm:px-0 sm:pb-0 sm:flex-wrap sm:gap-1.5">
             {COMMON_INGREDIENTS.map((preset) => (
               <button
                 key={preset.en}
                 type="button"
                 onClick={() => addPresetRow(preset)}
-                className="px-2.5 py-1.5 text-xs font-medium text-slate-700 bg-slate-50 hover:bg-emerald-50 hover:text-emerald-800 border border-slate-200 hover:border-emerald-200 rounded-md transition-colors"
+                className="min-h-[38px] sm:min-h-0 px-3 sm:px-2.5 py-1.5 text-xs font-medium text-slate-700 bg-slate-50 hover:bg-emerald-50 hover:text-emerald-800 border border-slate-200 hover:border-emerald-200 rounded-lg sm:rounded-md transition-colors whitespace-nowrap shrink-0"
               >
                 + {lang === 'bn' ? preset.bn : preset.en}
               </button>
             ))}
+          </div>
+        </div>
+
+        {/* Compact Live Mobile Cost Summary Bar */}
+        <div className="md:hidden grid grid-cols-3 gap-2 bg-emerald-50/70 border border-emerald-200 rounded-xl px-3 py-2 text-center font-mono tabular-nums">
+          <div>
+            <div className="text-[10px] font-sans text-emerald-900/75">{t('feedMixTotalWeight')}</div>
+            <div className="text-xs font-bold text-slate-900">{computedRows.totalWeightKg.toFixed(1)} kg</div>
+          </div>
+          <div className="border-x border-emerald-200 px-1">
+            <div className="text-[10px] font-sans text-emerald-900/75">{t('feedMixCostPerKg')}</div>
+            <div className="text-xs font-bold text-emerald-800">৳{computedRows.costPerKg.toFixed(1)}</div>
+          </div>
+          <div>
+            <div className="text-[10px] font-sans text-emerald-900/75">{t('feedMixTotalCost')}</div>
+            <div className="text-xs font-bold text-slate-900">{formatTaka(computedRows.totalCost)}</div>
           </div>
         </div>
 
@@ -445,7 +461,7 @@ export function FeedMixView({
           {computedRows.items.map((row) => (
             <div
               key={row.rowId}
-              className="grid grid-cols-1 md:grid-cols-12 gap-2 items-center p-3 md:p-2 bg-slate-50/70 border border-slate-200 rounded-lg"
+              className="grid grid-cols-1 md:grid-cols-12 gap-2 items-center p-3 md:p-2 bg-slate-50/70 border border-slate-200 rounded-xl md:rounded-lg"
             >
               <div className="md:col-span-4">
                 <input
@@ -453,57 +469,59 @@ export function FeedMixView({
                   value={row.name}
                   onChange={(e) => updateRow(row.rowId, { name: e.target.value })}
                   placeholder={lang === 'bn' ? 'খাবারের নাম লিখুন...' : 'Ingredient name...'}
-                  className="w-full h-9 px-2.5 bg-white border border-slate-300 rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600"
+                  className="w-full h-11 md:h-9 px-2.5 bg-white border border-slate-300 rounded-lg md:rounded-md text-base md:text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600"
                 />
               </div>
 
-              <div className="md:col-span-3 flex items-center gap-1.5">
-                <input
-                  type="number"
-                  min={0}
-                  step="any"
-                  value={row.qtyInput}
-                  onChange={(e) => updateRow(row.rowId, { qtyInput: e.target.value })}
-                  placeholder="0"
-                  className="w-full h-9 px-2.5 bg-white border border-slate-300 rounded-md text-sm font-mono tabular-nums focus:outline-none focus:ring-2 focus:ring-emerald-600"
-                />
-                <select
-                  value={row.unit}
-                  onChange={(e) =>
-                    updateRow(row.rowId, { unit: e.target.value === 'g' ? 'g' : 'kg' })
-                  }
-                  className="h-9 px-2 bg-white border border-slate-300 rounded-md text-xs font-medium shrink-0"
-                >
-                  <option value="kg">kg</option>
-                  <option value="g">g</option>
-                </select>
+              <div className="grid grid-cols-2 md:contents gap-2">
+                <div className="md:col-span-3 flex items-center gap-1.5">
+                  <input
+                    type="number"
+                    min={0}
+                    step="any"
+                    value={row.qtyInput}
+                    onChange={(e) => updateRow(row.rowId, { qtyInput: e.target.value })}
+                    placeholder="0"
+                    className="w-full min-w-0 h-11 md:h-9 px-2.5 bg-white border border-slate-300 rounded-lg md:rounded-md text-base md:text-sm font-mono tabular-nums focus:outline-none focus:ring-2 focus:ring-emerald-600"
+                  />
+                  <select
+                    value={row.unit}
+                    onChange={(e) =>
+                      updateRow(row.rowId, { unit: e.target.value === 'g' ? 'g' : 'kg' })
+                    }
+                    className="h-11 md:h-9 px-2 bg-white border border-slate-300 rounded-lg md:rounded-md text-sm md:text-xs font-medium shrink-0"
+                  >
+                    <option value="kg">kg</option>
+                    <option value="g">g</option>
+                  </select>
+                </div>
+
+                <div className="md:col-span-3 flex items-center gap-1.5">
+                  <input
+                    type="number"
+                    min={0}
+                    step="any"
+                    value={row.priceInput}
+                    onChange={(e) => updateRow(row.rowId, { priceInput: e.target.value })}
+                    placeholder="0"
+                    className="w-full min-w-0 h-11 md:h-9 px-2.5 bg-white border border-slate-300 rounded-lg md:rounded-md text-base md:text-sm font-mono tabular-nums focus:outline-none focus:ring-2 focus:ring-emerald-600"
+                  />
+                  <select
+                    value={row.priceMode}
+                    onChange={(e) =>
+                      updateRow(row.rowId, {
+                        priceMode: e.target.value === 'total' ? 'total' : 'per_kg',
+                      })
+                    }
+                    className="h-11 md:h-9 px-1.5 md:px-2 bg-white border border-slate-300 rounded-lg md:rounded-md text-xs font-medium shrink-0"
+                  >
+                    <option value="per_kg">{lang === 'bn' ? '৳/কেজি' : '৳/kg'}</option>
+                    <option value="total">{lang === 'bn' ? 'মোট ৳' : 'Total ৳'}</option>
+                  </select>
+                </div>
               </div>
 
-              <div className="md:col-span-3 flex items-center gap-1.5">
-                <input
-                  type="number"
-                  min={0}
-                  step="any"
-                  value={row.priceInput}
-                  onChange={(e) => updateRow(row.rowId, { priceInput: e.target.value })}
-                  placeholder="0"
-                  className="w-full h-9 px-2.5 bg-white border border-slate-300 rounded-md text-sm font-mono tabular-nums focus:outline-none focus:ring-2 focus:ring-emerald-600"
-                />
-                <select
-                  value={row.priceMode}
-                  onChange={(e) =>
-                    updateRow(row.rowId, {
-                      priceMode: e.target.value === 'total' ? 'total' : 'per_kg',
-                    })
-                  }
-                  className="h-9 px-2 bg-white border border-slate-300 rounded-md text-xs font-medium shrink-0"
-                >
-                  <option value="per_kg">{lang === 'bn' ? '৳/কেজি' : '৳/kg'}</option>
-                  <option value="total">{lang === 'bn' ? 'মোট ৳' : 'Total ৳'}</option>
-                </select>
-              </div>
-
-              <div className="md:col-span-2 flex items-center justify-between md:justify-end gap-2">
+              <div className="md:col-span-2 flex items-center justify-between md:justify-end gap-2 pt-0.5 md:pt-0">
                 <div className="text-left md:text-right font-mono tabular-nums">
                   <div className="text-xs font-semibold text-slate-900">
                     {formatTaka(row.rowCost)}
@@ -517,7 +535,7 @@ export function FeedMixView({
                   disabled={rows.length <= 1}
                   onClick={() => removeRow(row.rowId)}
                   aria-label={t('delete')}
-                  className="h-8 w-8 inline-flex items-center justify-center rounded-md text-slate-400 hover:text-red-600 hover:bg-red-50 disabled:opacity-30 shrink-0"
+                  className="h-10 w-10 md:h-8 md:w-8 inline-flex items-center justify-center rounded-lg md:rounded-md text-slate-400 hover:text-red-600 hover:bg-red-50 disabled:opacity-30 shrink-0"
                 >
                   <Trash2 className="w-4 h-4" />
                 </button>
@@ -528,7 +546,7 @@ export function FeedMixView({
           <button
             type="button"
             onClick={addBlankRow}
-            className="min-h-[40px] px-3.5 py-2 text-xs font-medium text-emerald-800 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 rounded-lg inline-flex items-center gap-1.5"
+            className="w-full sm:w-auto min-h-[44px] sm:min-h-[40px] px-3.5 py-2 text-xs font-medium text-emerald-800 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 rounded-xl sm:rounded-lg inline-flex items-center justify-center gap-1.5"
           >
             <Plus className="w-4 h-4" />
             {t('feedMixAddIngredient')}
@@ -571,11 +589,11 @@ export function FeedMixView({
 
         {/* Save Recipe & Post Expense Footer */}
         <div className="pt-3 border-t border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex flex-col sm:flex-row sm:flex-wrap sm:items-center gap-2">
             <select
               value={expenseFlockId}
               onChange={(e) => setExpenseFlockId(e.target.value)}
-              className="h-10 px-3 bg-white border border-slate-300 rounded-lg text-xs text-slate-700"
+              className="h-11 sm:h-10 px-3 bg-white border border-slate-300 rounded-lg text-base sm:text-xs text-slate-700"
             >
               <option value="">{t('unassignedFlockWide')}</option>
               {activeFlocks.map((f) => (
@@ -588,7 +606,7 @@ export function FeedMixView({
               type="button"
               disabled={postingExpense}
               onClick={() => void handleRecordAsExpense()}
-              className="min-h-[40px] px-4 py-2 text-xs font-medium text-amber-900 bg-amber-50 hover:bg-amber-100 border border-amber-200 rounded-lg inline-flex items-center gap-1.5 disabled:opacity-50"
+              className="min-h-[44px] sm:min-h-[40px] px-4 py-2 text-xs font-medium text-amber-900 bg-amber-50 hover:bg-amber-100 border border-amber-200 rounded-xl sm:rounded-lg inline-flex items-center justify-center gap-1.5 disabled:opacity-50"
             >
               <Receipt className="w-4 h-4" />
               {postingExpense ? t('saving') : t('feedMixRecordExpenseBtn')}
@@ -599,7 +617,7 @@ export function FeedMixView({
             type="button"
             disabled={savingRecipe}
             onClick={() => void handleSaveRecipe()}
-            className="min-h-[42px] px-5 py-2 text-sm font-medium text-white bg-emerald-700 hover:bg-emerald-800 disabled:opacity-50 rounded-lg inline-flex items-center justify-center gap-2"
+            className="min-h-[46px] sm:min-h-[42px] px-5 py-2 text-sm font-medium text-white bg-emerald-700 hover:bg-emerald-800 disabled:opacity-50 rounded-xl sm:rounded-lg inline-flex items-center justify-center gap-2"
           >
             <BookmarkCheck className="w-4 h-4" />
             {savingRecipe ? t('saving') : t('feedMixSaveRecipeBtn')}
@@ -608,8 +626,8 @@ export function FeedMixView({
       </div>
 
       {/* Saved Feed Recipes */}
-      <div className="bg-white border border-slate-200 rounded-xl overflow-hidden">
-        <div className="px-5 py-4 border-b border-slate-200">
+      <div className="bg-white border border-slate-200 rounded-2xl sm:rounded-xl overflow-hidden">
+        <div className="px-4 sm:px-5 py-4 border-b border-slate-200">
           <h2 className="text-base font-semibold text-slate-900">{t('feedMixSavedRecipes')}</h2>
         </div>
         {(data.feedRecipes ?? []).length === 0 ? (
@@ -639,16 +657,16 @@ export function FeedMixView({
                       <span className="font-semibold text-emerald-700">৳{perKg.toFixed(2)}/kg</span>
                     </div>
                     {recipe.notes && <div className="text-xs text-slate-500">{recipe.notes}</div>}
-                    <div className="text-[11px] text-slate-500">
+                    <div className="text-[11px] text-slate-500 leading-relaxed">
                       {recipe.items.map((i) => `${i.name} (${i.quantityKg}kg)`).join(' · ')}
                     </div>
                   </div>
 
-                  <div className="flex items-center gap-2 shrink-0">
+                  <div className="flex items-center justify-between sm:justify-end gap-2 shrink-0">
                     <button
                       type="button"
                       onClick={() => loadSavedRecipe(recipe)}
-                      className="min-h-[36px] px-3 py-1.5 text-xs font-medium text-emerald-800 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 rounded-lg"
+                      className="flex-1 sm:flex-initial min-h-[44px] sm:min-h-[36px] px-3.5 sm:px-3 py-1.5 text-xs font-medium text-emerald-800 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 rounded-xl sm:rounded-lg"
                     >
                       {lang === 'bn' ? 'লোড করুন' : 'Load'}
                     </button>
@@ -656,7 +674,7 @@ export function FeedMixView({
                       type="button"
                       onClick={() => void onDeleteRecipe(recipe.id)}
                       aria-label={t('delete')}
-                      className="h-9 w-9 inline-flex items-center justify-center rounded-lg text-slate-400 hover:text-red-600 hover:bg-red-50"
+                      className="h-11 w-11 sm:h-9 sm:w-9 inline-flex items-center justify-center rounded-xl sm:rounded-lg text-slate-400 hover:text-red-600 hover:bg-red-50 shrink-0"
                     >
                       <Trash2 className="w-4 h-4" />
                     </button>

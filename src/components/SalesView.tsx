@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { Banknote, Plus, Search, Trash2 } from 'lucide-react';
+import { Banknote, Phone, Plus, Search, Trash2 } from 'lucide-react';
 import type { Lang, TranslationKey } from '../i18n/translations.ts';
 import { formatDateShort, formatTaka, todayISO } from '../lib/farmCalculations.ts';
 import type { ChickSale, FarmStateSnapshot, SaleItemType } from '../types/farm.ts';
@@ -184,23 +184,23 @@ export function SalesView({
       </div>
 
       {/* 3-Column Financial Summary */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4">
-        <div className="bg-white border border-slate-200 rounded-xl p-4 sm:p-5">
-          <div className="text-xs font-medium text-slate-500">{t('totalRevenue')}</div>
-          <div className="mt-1.5 font-mono tabular-nums text-2xl font-semibold text-slate-900">
+      <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5 sm:gap-4">
+        <div className="bg-white border border-slate-200 rounded-2xl sm:rounded-xl p-3.5 sm:p-5">
+          <div className="text-xs font-medium text-slate-500 leading-snug">{t('totalRevenue')}</div>
+          <div className="mt-1 sm:mt-1.5 font-mono tabular-nums text-lg sm:text-2xl font-semibold text-slate-900">
             {formatTaka(totalSalesAmt)}
           </div>
         </div>
-        <div className="bg-white border border-slate-200 rounded-xl p-4 sm:p-5">
-          <div className="text-xs font-medium text-slate-500">{t('cashCollected')}</div>
-          <div className="mt-1.5 font-mono tabular-nums text-2xl font-semibold text-emerald-700">
+        <div className="bg-white border border-slate-200 rounded-2xl sm:rounded-xl p-3.5 sm:p-5">
+          <div className="text-xs font-medium text-slate-500 leading-snug">{t('cashCollected')}</div>
+          <div className="mt-1 sm:mt-1.5 font-mono tabular-nums text-lg sm:text-2xl font-semibold text-emerald-700">
             {formatTaka(totalCollectedAmt)}
           </div>
         </div>
-        <div className="bg-white border border-slate-200 rounded-xl p-4 sm:p-5">
-          <div className="text-xs font-medium text-slate-500">{t('kpiBuyerDues')}</div>
+        <div className="col-span-2 sm:col-span-1 bg-white border border-slate-200 rounded-2xl sm:rounded-xl p-3.5 sm:p-5">
+          <div className="text-xs font-medium text-slate-500 leading-snug">{t('kpiBuyerDues')}</div>
           <div
-            className={`mt-1.5 font-mono tabular-nums text-2xl font-semibold ${
+            className={`mt-1 sm:mt-1.5 font-mono tabular-nums text-lg sm:text-2xl font-semibold ${
               totalDueAmt > 0 ? 'text-red-600' : 'text-slate-900'
             }`}
           >
@@ -211,7 +211,7 @@ export function SalesView({
 
       {/* Filters & Search */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div className="inline-flex items-center gap-1 p-1 bg-slate-100 rounded-lg self-start">
+        <div className="flex sm:inline-flex items-center gap-1 p-1 bg-slate-100 rounded-xl sm:rounded-lg w-full sm:w-auto overflow-x-auto no-scrollbar">
           {(
             [
               ['all', t('filterAllSales')],
@@ -223,7 +223,7 @@ export function SalesView({
               key={key}
               type="button"
               onClick={() => setStatusFilter(key)}
-              className={`min-h-[36px] px-3 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 ${
+              className={`min-h-[40px] sm:min-h-[36px] flex-1 sm:flex-initial px-3 py-1.5 text-xs font-medium rounded-lg sm:rounded-md transition-colors whitespace-nowrap shrink-0 inline-flex items-center justify-center ${
                 statusFilter === key
                   ? 'bg-white text-slate-900 shadow-sm'
                   : 'text-slate-600 hover:text-slate-900'
@@ -241,13 +241,13 @@ export function SalesView({
             placeholder={t('searchPlaceholder')}
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            className="w-full h-10 pl-9 pr-3 bg-white border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600"
+            className="w-full h-11 sm:h-10 pl-9 pr-3 bg-white border border-slate-300 rounded-xl sm:rounded-lg text-base sm:text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600"
           />
         </div>
       </div>
 
       {/* Sales & Buyer Due Ledger */}
-      <div className="bg-white border border-slate-200 rounded-xl overflow-hidden">
+      <div className="bg-white border border-slate-200 rounded-2xl sm:rounded-xl overflow-hidden">
         {filteredSales.length === 0 ? (
           <div className="p-8 text-center text-sm text-slate-500">{t('noDataYet')}</div>
         ) : (
@@ -338,45 +338,69 @@ export function SalesView({
             <div className="md:hidden divide-y divide-slate-100">
               {filteredSales.map((sale) => {
                 const due = Math.max(0, sale.totalAmount - sale.paidAmount);
+                const cleanTel = sale.buyerPhone.replace(/[^\d+]/g, '');
                 return (
-                  <div key={sale.id} className="p-4 space-y-2.5">
+                  <div key={sale.id} className="p-4 space-y-3">
                     <div className="flex items-start justify-between gap-2">
-                      <div>
+                      <div className="min-w-0">
                         <div className="font-semibold text-slate-900 text-sm">{sale.buyerName}</div>
-                        <div className="text-xs text-slate-500 mt-0.5">
-                          {getItemLabel(sale.itemType)} ·{' '}
-                          <span className="font-mono tabular-nums">{sale.quantity}</span> ·{' '}
+                        <div className="text-xs text-slate-500 mt-0.5 flex flex-wrap items-center gap-x-1.5 gap-y-0.5">
+                          <span>{getItemLabel(sale.itemType)}</span>
+                          <span aria-hidden="true">·</span>
+                          <span className="font-mono tabular-nums">{sale.quantity}</span>
+                          <span aria-hidden="true">·</span>
                           <span className="font-mono">{formatDateShort(sale.saleDate)}</span>
                         </div>
+                        {sale.buyerPhone && (
+                          <a
+                            href={`tel:${cleanTel}`}
+                            className="mt-1 inline-flex items-center gap-1.5 text-xs font-mono font-medium text-emerald-700 hover:underline py-0.5"
+                          >
+                            <Phone className="w-3.5 h-3.5 shrink-0" />
+                            <span>{sale.buyerPhone}</span>
+                          </a>
+                        )}
                       </div>
                       <button
                         type="button"
                         onClick={() => setConfirmDeleteSale(sale)}
                         aria-label={t('delete')}
-                        className="h-9 w-9 inline-flex items-center justify-center text-slate-400 hover:text-red-600 rounded-lg"
+                        className="h-10 w-10 inline-flex items-center justify-center text-slate-400 hover:text-red-600 rounded-xl shrink-0"
                       >
                         <Trash2 className="w-4 h-4" />
                       </button>
                     </div>
 
-                    <div className="flex items-center justify-between text-xs font-mono tabular-nums pt-1">
-                      <span className="text-slate-600">
-                        {t('totalBill')}: <strong className="text-slate-900">{formatTaka(sale.totalAmount)}</strong>
-                      </span>
-                      {due > 0.01 ? (
-                        <span className="font-semibold text-red-600">
-                          {t('dueAmount')}: {formatTaka(due)}
-                        </span>
-                      ) : (
-                        <span className="font-semibold text-emerald-700">{t('paidBadge')}</span>
-                      )}
+                    <div className="grid grid-cols-3 gap-2 bg-slate-50 border border-slate-100 rounded-xl p-2.5 text-xs font-mono tabular-nums">
+                      <div>
+                        <div className="text-[11px] font-sans text-slate-500">{t('totalBill')}</div>
+                        <div className="font-semibold text-slate-900 mt-0.5">
+                          {formatTaka(sale.totalAmount)}
+                        </div>
+                      </div>
+                      <div className="border-x border-slate-200 px-2">
+                        <div className="text-[11px] font-sans text-slate-500">{t('paidNow')}</div>
+                        <div className="font-semibold text-emerald-700 mt-0.5">
+                          {formatTaka(sale.paidAmount)}
+                        </div>
+                      </div>
+                      <div className="pl-1">
+                        <div className="text-[11px] font-sans text-slate-500">{t('dueAmount')}</div>
+                        <div
+                          className={`font-semibold mt-0.5 ${
+                            due > 0.01 ? 'text-red-600' : 'text-emerald-700'
+                          }`}
+                        >
+                          {due > 0.01 ? formatTaka(due) : t('paidBadge')}
+                        </div>
+                      </div>
                     </div>
 
                     {due > 0.01 && (
                       <button
                         type="button"
                         onClick={() => openCollectModal(sale)}
-                        className="w-full min-h-[42px] px-3 py-2 text-xs font-medium text-emerald-800 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 rounded-lg inline-flex items-center justify-center gap-1.5"
+                        className="w-full min-h-[44px] px-3 py-2 text-xs font-semibold text-emerald-800 bg-emerald-50 active:bg-emerald-100 border border-emerald-200 rounded-xl inline-flex items-center justify-center gap-1.5"
                       >
                         <Banknote className="w-4 h-4" />
                         {t('collectPayment')}
@@ -407,7 +431,7 @@ export function SalesView({
                 required
                 value={buyerName}
                 onChange={(e) => setBuyerName(e.target.value)}
-                className="w-full h-11 px-3 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600"
+                className="w-full h-12 sm:h-11 px-3 border border-slate-300 rounded-lg text-base sm:text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600"
               />
             </div>
             <div>
@@ -415,10 +439,11 @@ export function SalesView({
                 {t('buyerPhone')}
               </label>
               <input
-                type="text"
+                type="tel"
+                inputMode="tel"
                 value={buyerPhone}
                 onChange={(e) => setBuyerPhone(e.target.value)}
-                className="w-full h-11 px-3 border border-slate-300 rounded-lg text-sm font-mono focus:outline-none focus:ring-2 focus:ring-emerald-600"
+                className="w-full h-12 sm:h-11 px-3 border border-slate-300 rounded-lg text-base sm:text-sm font-mono focus:outline-none focus:ring-2 focus:ring-emerald-600"
               />
             </div>
           </div>
@@ -431,7 +456,7 @@ export function SalesView({
               <select
                 value={itemType}
                 onChange={(e) => setItemType(e.target.value as SaleItemType)}
-                className="w-full h-11 px-3 border border-slate-300 rounded-lg text-sm bg-white focus:outline-none focus:ring-2 focus:ring-emerald-600"
+                className="w-full h-12 sm:h-11 px-3 border border-slate-300 rounded-lg text-base sm:text-sm bg-white focus:outline-none focus:ring-2 focus:ring-emerald-600"
               >
                 <option value="day_old_chick">{t('itemDayOldChick')}</option>
                 <option value="duckling">{t('itemDuckling')}</option>
@@ -446,7 +471,7 @@ export function SalesView({
               <select
                 value={flockId}
                 onChange={(e) => setFlockId(e.target.value)}
-                className="w-full h-11 px-3 border border-slate-300 rounded-lg text-sm bg-white focus:outline-none focus:ring-2 focus:ring-emerald-600"
+                className="w-full h-12 sm:h-11 px-3 border border-slate-300 rounded-lg text-base sm:text-sm bg-white focus:outline-none focus:ring-2 focus:ring-emerald-600"
               >
                 <option value="">--</option>
                 {data.flocks.map((f) => (
@@ -482,7 +507,7 @@ export function SalesView({
               <select
                 value={batchId}
                 onChange={(e) => setBatchId(e.target.value)}
-                className="w-full h-11 px-3 border border-slate-300 rounded-lg text-sm bg-white focus:outline-none focus:ring-2 focus:ring-emerald-600"
+                className="w-full h-12 sm:h-11 px-3 border border-slate-300 rounded-lg text-base sm:text-sm bg-white focus:outline-none focus:ring-2 focus:ring-emerald-600"
               >
                 <option value="">--</option>
                 {data.batches.map((b) => (
@@ -494,9 +519,9 @@ export function SalesView({
             </div>
           )}
 
-          <div className="grid grid-cols-3 gap-3">
-            <div>
-              <label className="block text-xs font-medium text-slate-700 mb-1">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 sm:gap-3">
+            <div className="flex items-center justify-between gap-3 sm:block">
+              <label className="block text-xs font-medium text-slate-700 sm:mb-1 leading-snug">
                 {t('quantity')}
               </label>
               <input
@@ -505,11 +530,11 @@ export function SalesView({
                 required
                 value={quantity}
                 onChange={(e) => setQuantity(e.target.value)}
-                className="w-full h-11 px-3 border border-slate-300 rounded-lg text-sm font-mono tabular-nums focus:outline-none focus:ring-2 focus:ring-emerald-600"
+                className="w-28 sm:w-full h-11 px-3 border border-slate-300 rounded-lg text-base sm:text-sm font-mono tabular-nums text-center sm:text-left focus:outline-none focus:ring-2 focus:ring-emerald-600 shrink-0"
               />
             </div>
-            <div>
-              <label className="block text-xs font-medium text-slate-700 mb-1">
+            <div className="flex items-center justify-between gap-3 sm:block">
+              <label className="block text-xs font-medium text-slate-700 sm:mb-1 leading-snug">
                 {t('unitPrice')}
               </label>
               <input
@@ -519,11 +544,11 @@ export function SalesView({
                 required
                 value={unitPrice}
                 onChange={(e) => setUnitPrice(e.target.value)}
-                className="w-full h-11 px-3 border border-slate-300 rounded-lg text-sm font-mono tabular-nums focus:outline-none focus:ring-2 focus:ring-emerald-600"
+                className="w-28 sm:w-full h-11 px-3 border border-slate-300 rounded-lg text-base sm:text-sm font-mono tabular-nums text-center sm:text-left focus:outline-none focus:ring-2 focus:ring-emerald-600 shrink-0"
               />
             </div>
-            <div>
-              <label className="block text-xs font-medium text-slate-700 mb-1">
+            <div className="flex items-center justify-between gap-3 sm:block">
+              <label className="block text-xs font-medium text-slate-700 sm:mb-1 leading-snug">
                 {t('paidNow')}
               </label>
               <input
@@ -533,7 +558,7 @@ export function SalesView({
                 placeholder={String(Math.round(computedTotal))}
                 value={paidAmount}
                 onChange={(e) => setPaidAmount(e.target.value)}
-                className="w-full h-11 px-3 border border-slate-300 rounded-lg text-sm font-mono tabular-nums focus:outline-none focus:ring-2 focus:ring-emerald-600"
+                className="w-28 sm:w-full h-11 px-3 border border-slate-300 rounded-lg text-base sm:text-sm font-mono tabular-nums text-center sm:text-left focus:outline-none focus:ring-2 focus:ring-emerald-600 shrink-0"
               />
             </div>
           </div>
@@ -563,7 +588,7 @@ export function SalesView({
                 type="date"
                 value={saleDate}
                 onChange={(e) => setSaleDate(e.target.value)}
-                className="w-full h-11 px-3 border border-slate-300 rounded-lg text-sm font-mono focus:outline-none focus:ring-2 focus:ring-emerald-600"
+                className="w-full h-12 sm:h-11 px-3 border border-slate-300 rounded-lg text-base sm:text-sm font-mono focus:outline-none focus:ring-2 focus:ring-emerald-600"
               />
             </div>
             <div>
@@ -572,25 +597,25 @@ export function SalesView({
                 type="text"
                 value={notes}
                 onChange={(e) => setNotes(e.target.value)}
-                className="w-full h-11 px-3 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600"
+                className="w-full h-12 sm:h-11 px-3 border border-slate-300 rounded-lg text-base sm:text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600"
               />
             </div>
           </div>
 
           {saleError && <p className="text-xs font-medium text-red-600">{saleError}</p>}
 
-          <div className="flex items-center justify-end gap-2 pt-2">
+          <div className="grid grid-cols-2 sm:flex sm:items-center sm:justify-end gap-2.5 sm:gap-2 pt-2">
             <button
               type="button"
               onClick={() => onOpenCreateChange(false)}
-              className="min-h-[42px] px-4 py-2 text-sm font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-lg"
+              className="min-h-[46px] sm:min-h-[42px] px-4 py-2 text-sm font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-xl sm:rounded-lg"
             >
               {t('cancel')}
             </button>
             <button
               type="submit"
               disabled={submitting}
-              className="min-h-[42px] px-5 py-2 text-sm font-medium text-white bg-emerald-700 hover:bg-emerald-800 disabled:opacity-50 rounded-lg"
+              className="min-h-[46px] sm:min-h-[42px] px-5 py-2 text-sm font-medium text-white bg-emerald-700 hover:bg-emerald-800 disabled:opacity-50 rounded-xl sm:rounded-lg"
             >
               {submitting ? t('saving') : t('save')}
             </button>
@@ -620,7 +645,7 @@ export function SalesView({
               </span>
             </div>
 
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
                 <label className="block text-xs font-medium text-slate-700 mb-1">
                   {t('paymentAmount')}
@@ -632,7 +657,7 @@ export function SalesView({
                   required
                   value={payAmount}
                   onChange={(e) => setPayAmount(e.target.value)}
-                  className="w-full h-11 px-3 border border-slate-300 rounded-lg text-sm font-mono tabular-nums focus:outline-none focus:ring-2 focus:ring-emerald-600"
+                  className="w-full h-12 sm:h-11 px-3 border border-slate-300 rounded-lg text-base sm:text-sm font-mono tabular-nums focus:outline-none focus:ring-2 focus:ring-emerald-600"
                 />
               </div>
               <div>
@@ -641,7 +666,7 @@ export function SalesView({
                   type="date"
                   value={payDate}
                   onChange={(e) => setPayDate(e.target.value)}
-                  className="w-full h-11 px-3 border border-slate-300 rounded-lg text-sm font-mono focus:outline-none focus:ring-2 focus:ring-emerald-600"
+                  className="w-full h-12 sm:h-11 px-3 border border-slate-300 rounded-lg text-base sm:text-sm font-mono focus:outline-none focus:ring-2 focus:ring-emerald-600"
                 />
               </div>
             </div>
@@ -652,7 +677,7 @@ export function SalesView({
                 type="text"
                 value={payNote}
                 onChange={(e) => setPayNote(e.target.value)}
-                className="w-full h-11 px-3 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600"
+                className="w-full h-12 sm:h-11 px-3 border border-slate-300 rounded-lg text-base sm:text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600"
               />
             </div>
 
@@ -673,18 +698,18 @@ export function SalesView({
               </div>
             )}
 
-            <div className="flex items-center justify-end gap-2 pt-2">
+            <div className="grid grid-cols-2 sm:flex sm:items-center sm:justify-end gap-2.5 sm:gap-2 pt-2">
               <button
                 type="button"
                 onClick={() => setCollectingSale(null)}
-                className="min-h-[42px] px-4 py-2 text-sm font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-lg"
+                className="min-h-[46px] sm:min-h-[42px] px-4 py-2 text-sm font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-xl sm:rounded-lg"
               >
                 {t('cancel')}
               </button>
               <button
                 type="submit"
                 disabled={submitting}
-                className="min-h-[42px] px-5 py-2 text-sm font-medium text-white bg-emerald-700 hover:bg-emerald-800 disabled:opacity-50 rounded-lg"
+                className="min-h-[46px] sm:min-h-[42px] px-5 py-2 text-sm font-medium text-white bg-emerald-700 hover:bg-emerald-800 disabled:opacity-50 rounded-xl sm:rounded-lg"
               >
                 {submitting ? t('saving') : t('save')}
               </button>
@@ -706,11 +731,11 @@ export function SalesView({
                 ? `আপনি কি "${confirmDeleteSale.buyerName}"-এর এই বিক্রির হিসাবটি মুছে ফেলতে চান?`
                 : `Are you sure you want to delete this sale record for "${confirmDeleteSale.buyerName}"?`}
             </p>
-            <div className="flex items-center justify-end gap-2">
+            <div className="grid grid-cols-2 sm:flex sm:items-center sm:justify-end gap-2.5 sm:gap-2">
               <button
                 type="button"
                 onClick={() => setConfirmDeleteSale(null)}
-                className="min-h-[42px] px-4 py-2 text-sm font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-lg"
+                className="min-h-[46px] sm:min-h-[42px] px-4 py-2 text-sm font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-xl sm:rounded-lg"
               >
                 {t('cancel')}
               </button>
@@ -721,7 +746,7 @@ export function SalesView({
                   setConfirmDeleteSale(null);
                   await onDeleteSale(id);
                 }}
-                className="min-h-[42px] px-4 py-2 text-sm font-medium text-white bg-red-600 hover:bg-red-700 rounded-lg"
+                className="min-h-[46px] sm:min-h-[42px] px-4 py-2 text-sm font-medium text-white bg-red-600 hover:bg-red-700 rounded-xl sm:rounded-lg"
               >
                 {t('delete')}
               </button>
