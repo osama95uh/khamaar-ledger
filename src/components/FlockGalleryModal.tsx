@@ -269,14 +269,17 @@ export function FlockGalleryModal({
           <p className="text-xs text-slate-600">{t('flockGallerySubtitle')}</p>
 
           {/* Upload / Multi-Photo Form */}
-          <form onSubmit={handleSubmit} className="bg-[#EAF0EC] rounded-2xl p-4 space-y-3.5">
+          <form
+            onSubmit={handleSubmit}
+            className="bg-slate-50 border border-slate-200 rounded-xl p-4 space-y-3"
+          >
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="space-y-0.5">
-                <span className="text-xs font-semibold text-slate-900 inline-flex items-center gap-1.5">
+                <span className="text-xs font-semibold text-slate-800 inline-flex items-center gap-1.5">
                   <Camera className="w-4 h-4 text-emerald-700" />
                   {t('flockGalleryAddPhoto')}
                 </span>
-                <p className="text-[11px] text-slate-600">
+                <p className="text-[11px] text-slate-500">
                   {lang === 'bn'
                     ? 'একসাথে ১ বা একাধিক ছবি বাছাই করে সংরক্ষণ করুন'
                     : 'Select one or multiple photos at once'}
@@ -294,24 +297,24 @@ export function FlockGalleryModal({
                 type="button"
                 disabled={Boolean(processingStatus) || uploading}
                 onClick={() => fileRef.current?.click()}
-                className="min-h-[44px] sm:min-h-[38px] px-3.5 py-2 text-xs font-semibold text-emerald-950 bg-white hover:bg-emerald-50 border border-emerald-200/80 rounded-xl inline-flex items-center gap-1.5 transition-colors disabled:opacity-50"
+                className="min-h-[44px] sm:min-h-[38px] px-3.5 py-1.5 text-xs font-medium text-emerald-800 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 rounded-lg inline-flex items-center gap-1.5 disabled:opacity-50"
               >
                 {queuedPhotos.length > 0 ? (
                   <>
-                    <Plus className="w-3.5 h-3.5 text-emerald-700" />
+                    <Plus className="w-3.5 h-3.5" />
                     {lang === 'bn' ? 'আরও ছবি যোগ করুন' : 'Add More Photos'}
                   </>
                 ) : (
                   <>
-                    <Upload className="w-3.5 h-3.5 text-emerald-700" />
-                    {lang === 'bn' ? 'একাধিক ছবি বাছাই করুন' : 'Select Photos'}
+                    <Upload className="w-3.5 h-3.5" />
+                    {lang === 'bn' ? 'একাধিক ছবি বাছাই / আপলোড' : 'Select Multiple Photos'}
                   </>
                 )}
               </button>
             </div>
 
             {processingStatus && (
-              <div className="flex items-center gap-2 text-xs font-medium text-emerald-900 bg-white/80 rounded-xl px-3 py-2.5">
+              <div className="flex items-center gap-2 text-xs font-medium text-emerald-800 bg-white border border-emerald-200 rounded-lg px-3 py-2">
                 <Loader2 className="w-4 h-4 animate-spin text-emerald-700 shrink-0" />
                 <span className="tabular-nums">
                   {lang === 'bn'
@@ -324,7 +327,7 @@ export function FlockGalleryModal({
             {queuedPhotos.length > 0 && (
               <div className="space-y-3 pt-1">
                 <div className="flex items-center justify-between text-xs">
-                  <span className="font-semibold text-emerald-900 tabular-nums">
+                  <span className="font-semibold text-emerald-800 tabular-nums">
                     {lang === 'bn'
                       ? `${queuedPhotos.length}টি ছবি নির্বাচিত`
                       : `${queuedPhotos.length} photo${queuedPhotos.length > 1 ? 's' : ''} ready`}
@@ -332,7 +335,7 @@ export function FlockGalleryModal({
                   <button
                     type="button"
                     onClick={() => resetForm(flock)}
-                    className="text-[11px] font-medium text-slate-600 hover:text-slate-900"
+                    className="text-[11px] font-medium text-slate-500 hover:text-slate-800"
                   >
                     {lang === 'bn' ? 'সব বাদ দিন' : 'Clear all'}
                   </button>
@@ -342,21 +345,21 @@ export function FlockGalleryModal({
                   {queuedPhotos.map((item, idx) => (
                     <div
                       key={item.id}
-                      className="relative aspect-[4/3] rounded-xl overflow-hidden bg-white border border-slate-200/80"
+                      className="relative aspect-[4/3] rounded-lg overflow-hidden border border-slate-200 bg-white"
                     >
                       <img
                         src={item.dataUrl}
                         alt={`Selected ${idx + 1}`}
                         className="w-full h-full object-cover"
                       />
-                      <span className="absolute bottom-1 left-1 px-1.5 py-0.5 rounded bg-slate-950/75 text-white text-[10px] font-mono tabular-nums">
+                      <span className="absolute bottom-1 left-1 px-1.5 py-0.5 rounded bg-slate-900/75 text-white text-[10px] font-mono tabular-nums">
                         {idx + 1}
                       </span>
                       <button
                         type="button"
                         onClick={() => removeQueuedPhoto(item.id)}
                         aria-label={t('delete')}
-                        className="absolute top-1 right-1 h-7 w-7 rounded-lg bg-slate-950/75 hover:bg-red-600 text-white flex items-center justify-center transition-colors"
+                        className="absolute top-1 right-1 h-7 w-7 rounded-md bg-slate-900/75 hover:bg-red-600 text-white flex items-center justify-center transition-colors"
                       >
                         <X className="w-3.5 h-3.5" />
                       </button>
@@ -366,18 +369,18 @@ export function FlockGalleryModal({
 
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
                   <div>
-                    <label className="block text-[11px] font-medium text-slate-700 mb-1">
+                    <label className="block text-[11px] font-medium text-slate-600 mb-1">
                       {t('date')}
                     </label>
                     <input
                       type="date"
                       value={takenDate}
                       onChange={(e) => handleDateChange(e.target.value)}
-                      className="w-full h-11 sm:h-9 px-2.5 bg-white border border-slate-200 rounded-xl sm:rounded-lg text-base sm:text-xs font-mono"
+                      className="w-full h-11 sm:h-9 px-2.5 bg-white border border-slate-300 rounded-lg text-base sm:text-xs font-mono"
                     />
                   </div>
                   <div>
-                    <label className="block text-[11px] font-medium text-slate-700 mb-1">
+                    <label className="block text-[11px] font-medium text-slate-600 mb-1">
                       {t('flockAgeLabel')}
                     </label>
                     <input
@@ -386,11 +389,11 @@ export function FlockGalleryModal({
                       max={2000}
                       value={ageDays}
                       onChange={(e) => setAgeDays(e.target.value)}
-                      className="w-full h-11 sm:h-9 px-2.5 bg-white border border-slate-200 rounded-xl sm:rounded-lg text-base sm:text-xs font-mono tabular-nums"
+                      className="w-full h-11 sm:h-9 px-2.5 bg-white border border-slate-300 rounded-lg text-base sm:text-xs font-mono tabular-nums"
                     />
                   </div>
                   <div>
-                    <label className="block text-[11px] font-medium text-slate-700 mb-1">
+                    <label className="block text-[11px] font-medium text-slate-600 mb-1">
                       {t('notes')}
                     </label>
                     <input
@@ -398,23 +401,22 @@ export function FlockGalleryModal({
                       value={caption}
                       onChange={(e) => setCaption(e.target.value)}
                       placeholder={t('flockGalleryCaptionPlaceholder')}
-                      className="w-full h-11 sm:h-9 px-2.5 bg-white border border-slate-200 rounded-xl sm:rounded-lg text-base sm:text-xs"
+                      className="w-full h-11 sm:h-9 px-2.5 bg-white border border-slate-300 rounded-lg text-base sm:text-xs"
                     />
                   </div>
                 </div>
-
                 <div className="grid grid-cols-2 sm:flex sm:justify-end gap-2">
                   <button
                     type="button"
                     onClick={() => resetForm(flock)}
-                    className="min-h-[44px] sm:min-h-[38px] px-3 py-1.5 text-xs font-medium text-slate-700 bg-white rounded-xl sm:rounded-lg hover:bg-slate-100"
+                    className="min-h-[44px] sm:min-h-[36px] px-3 py-1.5 text-xs font-medium text-slate-600 bg-white border border-slate-200 rounded-lg hover:bg-slate-100"
                   >
                     {t('cancel')}
                   </button>
                   <button
                     type="submit"
                     disabled={uploading || Boolean(processingStatus)}
-                    className="min-h-[44px] sm:min-h-[38px] px-4 py-1.5 text-xs font-semibold text-white bg-emerald-700 hover:bg-emerald-800 disabled:opacity-50 rounded-xl sm:rounded-lg inline-flex items-center justify-center gap-1.5"
+                    className="min-h-[44px] sm:min-h-[36px] px-4 py-1.5 text-xs font-medium text-white bg-emerald-700 hover:bg-emerald-800 disabled:opacity-50 rounded-lg inline-flex items-center justify-center gap-1.5"
                   >
                     <ImagePlus className="w-3.5 h-3.5" />
                     {uploading
@@ -432,12 +434,12 @@ export function FlockGalleryModal({
             {error && <p className="text-xs font-medium text-red-600">{error}</p>}
           </form>
 
-          {/* Selected Photo Detail Lightbox */}
+          {/* Selected Photo Detail View */}
           {selectedPhoto && selectedPhotoContext && (
-            <div className="bg-white border border-emerald-200 rounded-2xl p-4 space-y-3 shadow-xs">
-              <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="bg-white border border-emerald-200 rounded-xl p-4 space-y-3">
+              <div className="flex items-center justify-between gap-2">
                 <div className="flex items-center gap-2 text-xs">
-                  <span className="px-2 py-0.5 rounded-md bg-[#EAF0EC] text-emerald-900 font-mono font-semibold tabular-nums">
+                  <span className="px-2 py-0.5 rounded bg-emerald-50 text-emerald-800 font-mono font-semibold border border-emerald-200 tabular-nums">
                     {lang === 'bn'
                       ? `বয়স ${selectedPhoto.ageDays} দিন`
                       : `Day ${selectedPhoto.ageDays}`}
@@ -454,13 +456,12 @@ export function FlockGalleryModal({
                 <button
                   type="button"
                   onClick={() => setSelectedPhoto(null)}
-                  className="min-h-[36px] px-2.5 text-xs font-medium text-slate-500 hover:text-slate-900 rounded-lg hover:bg-slate-100"
+                  className="min-h-[36px] px-2 text-xs text-slate-500 hover:text-slate-800"
                 >
                   {t('close')}
                 </button>
               </div>
-
-              <div className="relative rounded-xl overflow-hidden bg-slate-950/5 flex items-center justify-center max-h-80">
+              <div className="relative rounded-lg overflow-hidden bg-slate-950/5 border border-slate-200 flex items-center justify-center max-h-80">
                 <img
                   src={selectedPhoto.photoData}
                   alt={selectedPhoto.caption || flock.name}
@@ -471,7 +472,7 @@ export function FlockGalleryModal({
                     type="button"
                     onClick={() => setSelectedPhoto(selectedPhotoContext.prev)}
                     aria-label={lang === 'bn' ? 'আগের ছবি' : 'Previous photo'}
-                    className="absolute left-2 top-1/2 -translate-y-1/2 h-10 w-10 rounded-xl bg-white/90 hover:bg-white text-slate-800 shadow-sm flex items-center justify-center"
+                    className="absolute left-2 top-1/2 -translate-y-1/2 h-10 w-10 rounded-lg bg-white/90 hover:bg-white text-slate-800 shadow-sm flex items-center justify-center"
                   >
                     <ChevronLeft className="w-5 h-5" />
                   </button>
@@ -481,17 +482,15 @@ export function FlockGalleryModal({
                     type="button"
                     onClick={() => setSelectedPhoto(selectedPhotoContext.next)}
                     aria-label={lang === 'bn' ? 'পরের ছবি' : 'Next photo'}
-                    className="absolute right-2 top-1/2 -translate-y-1/2 h-10 w-10 rounded-xl bg-white/90 hover:bg-white text-slate-800 shadow-sm flex items-center justify-center"
+                    className="absolute right-2 top-1/2 -translate-y-1/2 h-10 w-10 rounded-lg bg-white/90 hover:bg-white text-slate-800 shadow-sm flex items-center justify-center"
                   >
                     <ChevronRight className="w-5 h-5" />
                   </button>
                 )}
               </div>
-
               {selectedPhoto.caption && (
                 <p className="text-sm text-slate-700">{selectedPhoto.caption}</p>
               )}
-
               <div className="flex items-center justify-between gap-2 pt-1">
                 <span className="text-[11px] font-mono text-slate-400 tabular-nums">
                   {selectedPhotoContext.index + 1} / {selectedPhotoContext.total}
@@ -500,7 +499,7 @@ export function FlockGalleryModal({
                   type="button"
                   disabled={deletingId === selectedPhoto.id}
                   onClick={() => void handleDelete(selectedPhoto.id)}
-                  className="min-h-[42px] sm:min-h-[38px] px-3.5 py-1.5 text-xs font-medium text-red-700 bg-red-50 hover:bg-red-100 rounded-xl sm:rounded-lg inline-flex items-center gap-1.5 disabled:opacity-50"
+                  className="min-h-[42px] sm:min-h-[38px] px-3.5 py-1.5 text-xs font-medium text-red-700 bg-red-50 hover:bg-red-100 border border-red-200 rounded-lg inline-flex items-center gap-1.5 disabled:opacity-50"
                 >
                   <Trash2 className="w-3.5 h-3.5" />
                   {t('delete')}
@@ -511,13 +510,13 @@ export function FlockGalleryModal({
 
           {/* Day-Grouped Photo Timeline */}
           {flockPhotos.length === 0 ? (
-            <div className="py-10 text-center text-sm text-slate-500 bg-slate-50 rounded-2xl">
+            <div className="py-8 text-center text-sm text-slate-500 border border-dashed border-slate-200 rounded-xl">
               {t('flockGalleryNoPhotos')}
             </div>
           ) : (
-            <div className="space-y-4">
+            <div className="space-y-3">
               <div className="flex items-center justify-between text-xs text-slate-500 px-0.5">
-                <span className="font-medium text-slate-700 tabular-nums">
+                <span className="font-medium text-slate-600 tabular-nums">
                   {lang === 'bn'
                     ? `মোট ${flockPhotos.length}টি ছবি · ${dayGroups.length} দিন`
                     : `${flockPhotos.length} photo${flockPhotos.length > 1 ? 's' : ''} across ${dayGroups.length} day${dayGroups.length > 1 ? 's' : ''}`}
@@ -530,19 +529,19 @@ export function FlockGalleryModal({
                     return (
                       <section
                         key={group.date}
-                        className="col-span-full bg-slate-50/90 border border-slate-200/80 rounded-2xl p-3 sm:p-4 space-y-3"
+                        className="col-span-full bg-slate-50 border border-slate-200 rounded-xl p-3 sm:p-3.5 space-y-3"
                       >
-                        <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-slate-200/70">
+                        <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-slate-200/80">
                           <div className="flex items-center gap-2">
-                            <span className="px-2 py-0.5 rounded-md bg-[#0D1F18] text-emerald-300 text-[11px] font-mono font-semibold tabular-nums">
-                              {lang === 'bn' ? `${group.ageDays} দিন` : `Day ${group.ageDays}`}
+                            <span className="px-2 py-0.5 rounded bg-emerald-700 text-white text-[11px] font-mono font-semibold tabular-nums">
+                              {lang === 'bn' ? `বয়স ${group.ageDays} দিন` : `Day ${group.ageDays}`}
                             </span>
                             <span className="text-xs font-mono font-medium text-slate-700">
                               {formatDateShort(group.date)}
                             </span>
                           </div>
-                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-[#EAF0EC] text-emerald-900 text-[11px] font-semibold tabular-nums">
-                            <Layers className="w-3 h-3 text-emerald-700" />
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-emerald-50 text-emerald-800 border border-emerald-200 text-[11px] font-semibold tabular-nums">
+                            <Layers className="w-3 h-3" />
                             {lang === 'bn'
                               ? `${group.photos.length}টি ছবি`
                               : `${group.photos.length} photos`}
@@ -553,10 +552,10 @@ export function FlockGalleryModal({
                           {group.photos.map((photo) => (
                             <div
                               key={photo.id}
-                              className={`group relative rounded-xl overflow-hidden bg-white transition-all ${
+                              className={`group relative rounded-xl overflow-hidden border bg-white transition-all ${
                                 selectedPhoto?.id === photo.id
-                                  ? 'ring-2 ring-emerald-600 shadow-sm'
-                                  : 'border border-slate-200/70 hover:border-emerald-300'
+                                  ? 'border-emerald-600 ring-2 ring-emerald-200'
+                                  : 'border-slate-200 hover:border-emerald-300'
                               }`}
                             >
                               <button
@@ -572,7 +571,7 @@ export function FlockGalleryModal({
                                   />
                                 </div>
                                 {photo.caption && (
-                                  <div className="px-2.5 py-2 text-xs text-slate-700 truncate">
+                                  <div className="px-2.5 py-2 text-xs text-slate-800 truncate">
                                     {photo.caption}
                                   </div>
                                 )}
@@ -582,7 +581,7 @@ export function FlockGalleryModal({
                                 disabled={deletingId === photo.id}
                                 onClick={() => void handleDelete(photo.id)}
                                 aria-label={t('delete')}
-                                className="absolute top-1.5 right-1.5 h-8 w-8 sm:h-7 sm:w-7 rounded-lg bg-white/95 text-slate-600 hover:text-red-600 flex items-center justify-center shadow-sm"
+                                className="absolute top-1.5 right-1.5 h-8 w-8 sm:h-7 sm:w-7 rounded-lg sm:rounded-md bg-white/95 text-slate-600 hover:text-red-600 flex items-center justify-center shadow-sm"
                               >
                                 <Trash2 className="w-3.5 h-3.5" />
                               </button>
@@ -597,10 +596,10 @@ export function FlockGalleryModal({
                   return (
                     <div
                       key={photo.id}
-                      className={`group relative rounded-xl overflow-hidden bg-white transition-all ${
+                      className={`group relative rounded-xl overflow-hidden border bg-white transition-all ${
                         selectedPhoto?.id === photo.id
-                          ? 'ring-2 ring-emerald-600 shadow-sm'
-                          : 'border border-slate-200 hover:border-emerald-300'
+                          ? 'border-emerald-600 ring-2 ring-emerald-200'
+                          : 'border-slate-200 hover:border-emerald-300'
                       }`}
                     >
                       <button
@@ -614,7 +613,7 @@ export function FlockGalleryModal({
                             alt={photo.caption || flock.name}
                             className="w-full h-full object-cover"
                           />
-                          <span className="absolute top-2 left-2 px-2 py-0.5 text-[10px] font-mono font-semibold bg-[#0D1F18]/85 text-emerald-300 rounded-md tabular-nums">
+                          <span className="absolute top-2 left-2 px-2 py-0.5 text-[10px] font-mono font-semibold bg-slate-900/75 text-white rounded tabular-nums">
                             {lang === 'bn' ? `${photo.ageDays} দিন` : `Day ${photo.ageDays}`}
                           </span>
                         </div>
@@ -632,9 +631,9 @@ export function FlockGalleryModal({
                         disabled={deletingId === photo.id}
                         onClick={() => void handleDelete(photo.id)}
                         aria-label={t('delete')}
-                        className="absolute top-2 right-2 h-8 w-8 sm:h-7 sm:w-7 rounded-lg bg-white/95 text-slate-600 hover:text-red-600 flex items-center justify-center shadow-sm"
+                        className="absolute top-2 right-2 h-9 w-9 sm:h-7 sm:w-7 rounded-lg sm:rounded-md bg-white/95 text-slate-600 hover:text-red-600 flex items-center justify-center shadow-sm"
                       >
-                        <Trash2 className="w-3.5 h-3.5" />
+                        <Trash2 className="w-4 h-4 sm:w-3.5 sm:h-3.5" />
                       </button>
                     </div>
                   );

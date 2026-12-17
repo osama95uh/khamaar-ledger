@@ -578,7 +578,7 @@ export function FlocksView({
                                 className="w-full h-full object-cover"
                               />
                               {grp.count > 1 && (
-                                <span className="absolute top-0.5 right-0.5 px-1 rounded bg-emerald-900/90 text-white text-[9px] font-mono font-bold leading-tight tabular-nums">
+                                <span className="absolute top-0.5 right-0.5 px-1 rounded bg-emerald-800/95 text-white text-[9px] font-mono font-bold leading-tight tabular-nums">
                                   ×{grp.count}
                                 </span>
                               )}
