@@ -4,7 +4,6 @@ import {
   Banknote,
   Bird,
   Egg,
-  Plus,
   Receipt,
   Scale,
   Thermometer,
@@ -18,11 +17,7 @@ import {
   todayISO,
 } from '../lib/farmCalculations.ts';
 import type { FarmStateSnapshot } from '../types/farm.ts';
-import {
-  HairlineEmptyStateSketch,
-  HairlineIncubatorBlueprint,
-  useHairlinePointer,
-} from './HairlineArtwork.tsx';
+import { HairlineEmptyStateSketch } from './HairlineArtwork.tsx';
 import { LiveWeatherCard } from './LiveWeatherCard.tsx';
 
 export type ActiveTab =
@@ -49,7 +44,6 @@ export function OverviewView({
   onQuickAction,
 }: OverviewViewProps) {
   const today = todayISO();
-  const { offset, onPointerMove, onPointerLeave } = useHairlinePointer();
 
   const activeFlocks = data.flocks.filter((f) => f.status === 'active');
   const totalBirds = activeFlocks.reduce((s, f) => s + f.femaleCount + f.maleCount, 0);
@@ -88,64 +82,6 @@ export function OverviewView({
 
   return (
     <div className="space-y-4 sm:space-y-6">
-      {/* Hallmark Dark Forest-Slate Incubator Command Banner + Cursor-Reactive Hairline Blueprint */}
-      <section
-        onPointerMove={onPointerMove}
-        onPointerLeave={onPointerLeave}
-        aria-label={t('incubatorStatusTitle')}
-        className="relative overflow-hidden bg-[#0D1F18] hairline-grid-bg text-white rounded-2xl p-4 sm:p-6"
-      >
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 sm:gap-6">
-          <div className="flex items-center gap-3.5 sm:gap-5 min-w-0">
-            <HairlineIncubatorBlueprint
-              occupancyPct={occupancyPct}
-              offset={offset}
-              className="w-20 h-20 sm:w-28 sm:h-28 shrink-0"
-            />
-            <div className="min-w-0 space-y-1">
-              <div className="text-[11px] sm:text-xs font-medium uppercase tracking-wider text-emerald-300/80">
-                {t('incubatorStatusTitle')}
-              </div>
-              <div className="flex items-baseline gap-2 font-mono tabular-nums">
-                <span className="text-2xl sm:text-4xl font-semibold tracking-tight text-white">
-                  {data.activeEggsInIncubator}
-                </span>
-                <span className="text-xs sm:text-base text-emerald-100/60">
-                  / {data.incubatorCapacity} {t('eggsUnit')}
-                </span>
-                <span className="ml-1 text-xs sm:text-sm font-semibold text-emerald-300">
-                  ({occupancyPct}%)
-                </span>
-              </div>
-              <div className="text-xs sm:text-sm text-emerald-100/75 font-mono tabular-nums">
-                {t('kpiIncubatorFree')}: {data.remainingIncubatorSlots} ·{' '}
-                {incubatingBatches.length}{' '}
-                {lang === 'bn' ? 'টি চলমান ব্যাচ' : 'active batches'}
-              </div>
-            </div>
-          </div>
-
-          <div className="grid grid-cols-2 sm:flex sm:items-center gap-2.5 shrink-0">
-            <button
-              type="button"
-              onClick={() => onQuickAction('batch')}
-              className="min-h-[44px] px-4 py-2 text-xs sm:text-sm font-semibold text-slate-950 bg-emerald-400 hover:bg-emerald-300 active:scale-[0.98] rounded-xl transition-all inline-flex items-center justify-center gap-1.5 whitespace-nowrap"
-            >
-              <Plus className="w-4 h-4 shrink-0" />
-              <span>{t('quickSetEggs')}</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => onNavigate('incubator')}
-              className="min-h-[44px] px-4 py-2 text-xs sm:text-sm font-medium text-emerald-100 bg-white/10 hover:bg-white/15 active:scale-[0.98] rounded-xl transition-all inline-flex items-center justify-center gap-1.5 whitespace-nowrap"
-            >
-              <span>{t('navIncubator')}</span>
-              <ArrowRight className="w-4 h-4 shrink-0" />
-            </button>
-          </div>
-        </div>
-      </section>
-
       {/* Astryx Hairline-Divided 4-Column KPI Matrix (Eliminates 4 cloned boxes) */}
       <div className="bg-white border border-slate-200/85 rounded-2xl overflow-hidden grid grid-cols-2 lg:grid-cols-4">
         <button
