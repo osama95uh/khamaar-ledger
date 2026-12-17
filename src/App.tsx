@@ -535,12 +535,19 @@ export default function App() {
                       lang === 'bn' ? 'ফ্লকের খরচ যোগ করা হয়েছে' : 'Flock expense saved'
                     )
                   }
-                  onCreateFlockPhoto={(payload) =>
-                    runMutation(
+                  onCreateFlockPhoto={(payload) => {
+                    const count = Array.isArray(payload.photos) ? payload.photos.length : 1;
+                    return runMutation(
                       () => farmApi.createFlockPhoto(payload),
-                      lang === 'bn' ? 'ফ্লকের ছবি সংরক্ষিত হয়েছে' : 'Flock photo saved'
-                    )
-                  }
+                      count > 1
+                        ? lang === 'bn'
+                          ? `${count}টি ছবি সংরক্ষিত হয়েছে`
+                          : `${count} photos saved`
+                        : lang === 'bn'
+                        ? 'ফ্লকের ছবি সংরক্ষিত হয়েছে'
+                        : 'Flock photo saved'
+                    );
+                  }}
                   onDeleteFlockPhoto={(id) =>
                     runMutation(
                       () => farmApi.deleteFlockPhoto(id),

@@ -24,6 +24,7 @@ import {
   todayISO,
 } from '../lib/farmCalculations.ts';
 import type { ExpenseCategory, FarmStateSnapshot } from '../types/farm.ts';
+import { HairlineEmptyStateSketch } from './HairlineArtwork.tsx';
 import { Modal } from './Modal.tsx';
 
 interface AccountsViewProps {
@@ -259,61 +260,68 @@ export function AccountsView({
   }
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-5 sm:space-y-6">
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
-          <h1 className="text-xl sm:text-2xl font-semibold text-slate-900">{t('accountsHeading')}</h1>
+          <h1 className="text-xl sm:text-2xl font-semibold tracking-tight text-slate-900">
+            {t('accountsHeading')}
+          </h1>
           <p className="text-sm text-slate-600 mt-0.5">{t('accountsSubtitle')}</p>
         </div>
         <button
           type="button"
           onClick={() => openExpenseForFlock()}
-          className="min-h-[44px] px-4 py-2 text-sm font-medium text-white bg-emerald-700 hover:bg-emerald-800 rounded-lg transition-colors inline-flex items-center justify-center gap-2 whitespace-nowrap shrink-0"
+          className="min-h-[44px] px-4 py-2 text-sm font-semibold text-white bg-emerald-700 hover:bg-emerald-800 rounded-xl transition-colors inline-flex items-center justify-center gap-2 whitespace-nowrap shrink-0"
         >
           <Plus className="w-4 h-4" />
           {t('addExpenseBtn')}
         </button>
       </div>
 
-      {/* 4 Summary Cards */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-4">
-        <div className="bg-white border border-slate-200 rounded-2xl sm:rounded-xl p-3.5 sm:p-5">
+      {/* Astryx Hairline-Divided 4-Column Financial Summary Matrix */}
+      <div className="bg-white border border-slate-200/85 rounded-2xl overflow-hidden grid grid-cols-2 lg:grid-cols-4">
+        <div className="p-3.5 sm:p-5 border-b border-r lg:border-b-0 border-slate-100">
           <div className="text-xs font-medium text-slate-500 leading-snug">{t('totalRevenue')}</div>
-          <div className="mt-1 sm:mt-1.5 font-mono tabular-nums text-lg sm:text-2xl font-semibold text-slate-900">
+          <div className="mt-1 sm:mt-1.5 font-mono tabular-nums text-lg sm:text-2xl font-semibold tracking-tight text-slate-900">
             {formatTaka(totalSales)}
           </div>
         </div>
-        <div className="bg-white border border-slate-200 rounded-2xl sm:rounded-xl p-3.5 sm:p-5">
+        <div className="p-3.5 sm:p-5 border-b lg:border-b-0 lg:border-r border-slate-100">
           <div className="text-xs font-medium text-slate-500 leading-snug">{t('totalExpense')}</div>
-          <div className="mt-1 sm:mt-1.5 font-mono tabular-nums text-lg sm:text-2xl font-semibold text-slate-900">
+          <div className="mt-1 sm:mt-1.5 font-mono tabular-nums text-lg sm:text-2xl font-semibold tracking-tight text-slate-900">
             {formatTaka(totalExpenses)}
           </div>
         </div>
-        <div className="bg-white border border-slate-200 rounded-2xl sm:rounded-xl p-3.5 sm:p-5">
+        <div className="p-3.5 sm:p-5 border-r border-slate-100">
           <div className="text-xs font-medium text-slate-500 leading-snug">{t('kpiNetProfit')}</div>
           <div
-            className={`mt-1 sm:mt-1.5 font-mono tabular-nums text-lg sm:text-2xl font-semibold ${
+            className={`mt-1 sm:mt-1.5 font-mono tabular-nums text-lg sm:text-2xl font-semibold tracking-tight ${
               netProfit >= 0 ? 'text-emerald-700' : 'text-red-600'
             }`}
           >
             {formatTaka(netProfit)}
           </div>
         </div>
-        <div className="bg-white border border-slate-200 rounded-2xl sm:rounded-xl p-3.5 sm:p-5">
+        <div className="p-3.5 sm:p-5">
           <div className="text-xs font-medium text-slate-500 leading-snug">{t('avgCostPerChick')}</div>
-          <div className="mt-1 sm:mt-1.5 font-mono tabular-nums text-lg sm:text-2xl font-semibold text-slate-900">
+          <div className="mt-1 sm:mt-1.5 font-mono tabular-nums text-lg sm:text-2xl font-semibold tracking-tight text-slate-900">
             {totalHatched > 0 ? formatTaka(avgChickCost) : '—'}
           </div>
         </div>
       </div>
 
       {/* Category Breakdown + Monthly P&L */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-5">
-        <div className="bg-white border border-slate-200 rounded-2xl sm:rounded-xl p-4 sm:p-5 space-y-4">
-          <h2 className="text-base font-semibold text-slate-900">{t('expenseBreakdownTitle')}</h2>
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-5 items-stretch">
+        <div className="bg-white border border-slate-200/85 rounded-2xl p-4 sm:p-5 space-y-4">
+          <h2 className="text-base font-semibold tracking-tight text-slate-900">
+            {t('expenseBreakdownTitle')}
+          </h2>
           {categoryTotals.length === 0 ? (
-            <p className="text-sm text-slate-500">{t('noDataYet')}</p>
+            <div className="py-4 text-center space-y-2">
+              <HairlineEmptyStateSketch variant="ledger" className="w-20 h-16" />
+              <p className="text-sm text-slate-500">{t('noDataYet')}</p>
+            </div>
           ) : (
             <div className="space-y-3">
               {categoryTotals.map((item) => (
@@ -324,7 +332,7 @@ export function AccountsView({
                       {formatTaka(item.amount)}
                     </span>
                   </div>
-                  <div className="h-2.5 bg-slate-100 rounded-full overflow-hidden">
+                  <div className="h-2 bg-slate-100 rounded-full overflow-hidden">
                     <div
                       className="h-full bg-emerald-600 rounded-full"
                       style={{ width: `${Math.round((item.amount / maxCatAmt) * 100)}%` }}
@@ -336,10 +344,15 @@ export function AccountsView({
           )}
         </div>
 
-        <div className="bg-white border border-slate-200 rounded-2xl sm:rounded-xl p-4 sm:p-5 space-y-4">
-          <h2 className="text-base font-semibold text-slate-900">{t('monthlyPnLTitle')}</h2>
+        <div className="bg-white border border-slate-200/85 rounded-2xl p-4 sm:p-5 space-y-4">
+          <h2 className="text-base font-semibold tracking-tight text-slate-900">
+            {t('monthlyPnLTitle')}
+          </h2>
           {monthlyPnL.length === 0 ? (
-            <p className="text-sm text-slate-500">{t('noDataYet')}</p>
+            <div className="py-4 text-center space-y-2">
+              <HairlineEmptyStateSketch variant="ledger" className="w-20 h-16" />
+              <p className="text-sm text-slate-500">{t('noDataYet')}</p>
+            </div>
           ) : (
             <>
               {/* Mobile stacked monthly P&L list (avoids horizontal scroll) */}
@@ -403,10 +416,10 @@ export function AccountsView({
       </div>
 
       {/* Monthly Expenses by Category Visual Chart */}
-      <div className="bg-white border border-slate-200 rounded-2xl sm:rounded-xl p-4 sm:p-5 space-y-4">
+      <div className="bg-white border border-slate-200/85 rounded-2xl p-4 sm:p-5 space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
           <div>
-            <h2 className="text-base font-semibold text-slate-900">
+            <h2 className="text-base font-semibold tracking-tight text-slate-900">
               {t('monthlyExpensesChartTitle')}
             </h2>
             <p className="text-xs text-slate-500 mt-0.5">{t('monthlyExpensesChartSubtitle')}</p>
@@ -420,18 +433,21 @@ export function AccountsView({
         </div>
 
         {monthlyExpensesChartData.length === 0 || activeChartCategories.length === 0 ? (
-          <div className="py-10 text-center text-sm text-slate-500">{t('noDataYet')}</div>
+          <div className="py-8 text-center space-y-2">
+            <HairlineEmptyStateSketch variant="ledger" className="w-20 h-16" />
+            <p className="text-sm text-slate-500">{t('noDataYet')}</p>
+          </div>
         ) : (
           <div className="space-y-4">
-            {/* Clean Category / Mode Selector */}
-            <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar -mx-1 px-1 pb-0.5">
+            {/* Astryx Clean Segmented Category / Mode Selector */}
+            <div className="flex items-center gap-1 p-1 bg-slate-200/70 rounded-xl overflow-x-auto no-scrollbar sm:inline-flex">
               <button
                 type="button"
                 onClick={() => setChartView('all')}
-                className={`min-h-[34px] px-3 py-1 text-xs font-medium rounded-lg border transition-colors whitespace-nowrap shrink-0 ${
+                className={`min-h-[34px] px-3 py-1 text-xs font-medium rounded-lg transition-all whitespace-nowrap shrink-0 ${
                   resolvedChartView === 'all'
-                    ? 'bg-emerald-700 text-white border-emerald-700'
-                    : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'
+                    ? 'bg-white text-slate-900 shadow-2xs font-semibold'
+                    : 'text-slate-600 hover:text-slate-900'
                 }`}
               >
                 {lang === 'bn' ? 'মোট খরচ' : 'Total Spend'}
@@ -441,10 +457,10 @@ export function AccountsView({
                 <button
                   type="button"
                   onClick={() => setChartView('compare')}
-                  className={`min-h-[34px] px-3 py-1 text-xs font-medium rounded-lg border transition-colors whitespace-nowrap shrink-0 ${
+                  className={`min-h-[34px] px-3 py-1 text-xs font-medium rounded-lg transition-all whitespace-nowrap shrink-0 ${
                     resolvedChartView === 'compare'
-                      ? 'bg-slate-900 text-white border-slate-900'
-                      : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'
+                      ? 'bg-[#0D1F18] text-white shadow-2xs font-semibold'
+                      : 'text-slate-600 hover:text-slate-900'
                   }`}
                 >
                   {lang === 'bn' ? 'খাত তুলনা' : 'Compare'}
@@ -458,14 +474,14 @@ export function AccountsView({
                     key={cat}
                     type="button"
                     onClick={() => setChartView(cat)}
-                    className={`min-h-[34px] px-3 py-1 text-xs font-medium rounded-lg border transition-colors inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 ${
+                    className={`min-h-[34px] px-3 py-1 text-xs font-medium rounded-lg transition-all inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 ${
                       isSelected
-                        ? 'bg-white text-slate-900 border-slate-900 shadow-xs'
-                        : 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100'
+                        ? 'bg-white text-slate-900 shadow-2xs font-semibold'
+                        : 'text-slate-600 hover:text-slate-900'
                     }`}
                   >
                     <span
-                      className="w-2 h-2 rounded-full shrink-0"
+                      className="w-2 h-2 rounded-xs shrink-0"
                       style={{ backgroundColor: CATEGORY_COLORS[cat] }}
                     />
                     <span>{getCategoryLabel(cat)}</span>
@@ -718,12 +734,12 @@ export function AccountsView({
                       </ResponsiveContainer>
                     </div>
 
-                    {/* Interactive Focused Month Breakdown Strip (Mobile-Friendly) */}
+                    {/* Interactive Focused Month Breakdown Strip (Recessed Sage Tonal Tray) */}
                     {focusedMonthRow && (
-                      <div className="bg-slate-50/80 border border-slate-200/80 rounded-xl p-3 sm:p-3.5 space-y-2.5">
+                      <div className="bg-[#EAF0EC]/80 rounded-xl p-3 sm:p-3.5 space-y-2.5">
                         <div className="flex flex-wrap items-center justify-between gap-2">
                           <div className="flex items-center gap-2 overflow-x-auto no-scrollbar">
-                            <span className="text-xs font-semibold text-slate-800 shrink-0">
+                            <span className="text-xs font-semibold text-emerald-950 shrink-0">
                               {focusedMonthRow.monthLabel}:
                             </span>
                             {monthlyExpensesChartData.length > 1 && (
@@ -735,8 +751,8 @@ export function AccountsView({
                                     onClick={() => setSelectedChartMonth(m.month)}
                                     className={`px-2 py-0.5 text-[11px] font-medium rounded-md transition-colors whitespace-nowrap ${
                                       focusedMonthRow.month === m.month
-                                        ? 'bg-white text-slate-900 border border-slate-300 shadow-2xs'
-                                        : 'text-slate-500 hover:text-slate-800'
+                                        ? 'bg-white text-slate-900 shadow-2xs font-semibold'
+                                        : 'text-emerald-950/65 hover:text-slate-900'
                                     }`}
                                   >
                                     {m.monthLabel}
@@ -762,12 +778,12 @@ export function AccountsView({
                               return (
                                 <div
                                   key={cat}
-                                  className="bg-white border border-slate-200/80 rounded-lg px-2.5 py-2 space-y-1"
+                                  className="bg-white rounded-xl px-3 py-2 space-y-1 shadow-2xs"
                                 >
                                   <div className="flex items-center justify-between gap-1.5 text-[11px]">
                                     <span className="inline-flex items-center gap-1.5 text-slate-600 truncate">
                                       <span
-                                        className="w-2 h-2 rounded-full shrink-0"
+                                        className="w-2 h-2 rounded-xs shrink-0"
                                         style={{ backgroundColor: CATEGORY_COLORS[cat] }}
                                       />
                                       <span className="truncate">{getCategoryLabel(cat)}</span>
@@ -792,16 +808,18 @@ export function AccountsView({
       </div>
 
       {/* Flock-Wise Profit & Loss Report */}
-      <div className="bg-white border border-slate-200 rounded-2xl sm:rounded-xl overflow-hidden">
-        <div className="px-4 sm:px-5 py-4 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+      <div className="bg-white border border-slate-200/85 rounded-2xl overflow-hidden">
+        <div className="px-4 sm:px-5 py-4 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
           <div>
-            <h2 className="text-base font-semibold text-slate-900">{t('flockPnLTitle')}</h2>
+            <h2 className="text-base font-semibold tracking-tight text-slate-900">
+              {t('flockPnLTitle')}
+            </h2>
             <p className="text-xs text-slate-500 mt-0.5">{t('flockPnLSubtitle')}</p>
           </div>
           <button
             type="button"
             onClick={() => openExpenseForFlock(data.flocks[0]?.id)}
-            className="min-h-[36px] self-start sm:self-auto text-xs font-medium text-emerald-700 hover:text-emerald-800 inline-flex items-center gap-1 whitespace-nowrap"
+            className="min-h-[36px] self-start sm:self-auto text-xs font-semibold text-emerald-700 hover:text-emerald-800 inline-flex items-center gap-1 whitespace-nowrap"
           >
             <Plus className="w-3.5 h-3.5" />
             {t('addExpenseBtn')}
@@ -809,7 +827,10 @@ export function AccountsView({
         </div>
 
         {flockPnL.length === 0 ? (
-          <div className="p-8 text-center text-sm text-slate-500">{t('noDataYet')}</div>
+          <div className="p-8 text-center space-y-2">
+            <HairlineEmptyStateSketch variant="ledger" className="w-20 h-16" />
+            <p className="text-sm text-slate-500">{t('noDataYet')}</p>
+          </div>
         ) : (
           <>
             {/* Desktop Table */}
@@ -944,9 +965,9 @@ export function AccountsView({
                     <button
                       type="button"
                       onClick={() => openExpenseForFlock(row.flock.id)}
-                      className="w-full min-h-[44px] sm:min-h-[40px] px-3 py-2 text-xs font-medium text-emerald-800 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 rounded-xl sm:rounded-lg inline-flex items-center justify-center gap-1"
+                      className="w-full min-h-[44px] sm:min-h-[40px] px-3 py-2 text-xs font-semibold text-emerald-950 bg-[#EAF0EC] hover:bg-emerald-100 rounded-xl inline-flex items-center justify-center gap-1 transition-colors"
                     >
-                      <Plus className="w-3.5 h-3.5" />
+                      <Plus className="w-3.5 h-3.5 text-emerald-700" />
                       {t('addExpenseBtn')} ({row.flock.name})
                     </button>
                   </div>
@@ -958,13 +979,18 @@ export function AccountsView({
       </div>
 
       {/* Expenses Ledger */}
-      <div className="bg-white border border-slate-200 rounded-2xl sm:rounded-xl overflow-hidden">
-        <div className="px-4 sm:px-5 py-4 border-b border-slate-200 flex items-center justify-between">
-          <h2 className="text-base font-semibold text-slate-900">{t('expenseLabel')}</h2>
+      <div className="bg-white border border-slate-200/85 rounded-2xl overflow-hidden">
+        <div className="px-4 sm:px-5 py-4 border-b border-slate-100 flex items-center justify-between">
+          <h2 className="text-base font-semibold tracking-tight text-slate-900">
+            {t('expenseLabel')}
+          </h2>
         </div>
 
         {data.expenses.length === 0 ? (
-          <div className="p-8 text-center text-sm text-slate-500">{t('noDataYet')}</div>
+          <div className="p-8 text-center space-y-2">
+            <HairlineEmptyStateSketch variant="ledger" className="w-20 h-16" />
+            <p className="text-sm text-slate-500">{t('noDataYet')}</p>
+          </div>
         ) : (
           <>
             <div className="hidden md:block overflow-x-auto">
@@ -1078,9 +1104,9 @@ export function AccountsView({
       </div>
 
       {/* Data Backup & Restore Card */}
-      <div className="bg-white border border-slate-200 rounded-2xl sm:rounded-xl p-4 sm:p-5 flex flex-col xl:flex-row xl:items-center justify-between gap-4">
+      <div className="bg-white border border-slate-200/85 rounded-2xl p-4 sm:p-5 flex flex-col xl:flex-row xl:items-center justify-between gap-4">
         <div className="space-y-1 max-w-2xl min-w-0">
-          <h3 className="text-sm font-semibold text-slate-900">{t('supabaseTipTitle')}</h3>
+          <h3 className="text-sm font-semibold tracking-tight text-slate-900">{t('supabaseTipTitle')}</h3>
           <p className="text-xs text-slate-600 leading-relaxed">{t('supabaseTipBody')}</p>
           {restoreError && <p className="text-xs font-medium text-red-600 pt-1">{restoreError}</p>}
         </div>
@@ -1095,7 +1121,7 @@ export function AccountsView({
           <button
             type="button"
             onClick={() => void onExportBackup()}
-            className="w-full sm:w-auto min-h-[44px] sm:min-h-[40px] px-3.5 py-2 text-xs font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-xl sm:rounded-lg inline-flex items-center justify-center gap-1.5 text-center leading-snug sm:whitespace-nowrap"
+            className="w-full sm:w-auto min-h-[44px] sm:min-h-[40px] px-3.5 py-2 text-xs font-medium text-slate-800 bg-slate-100 hover:bg-slate-200/80 rounded-xl inline-flex items-center justify-center gap-1.5 text-center leading-snug sm:whitespace-nowrap transition-colors"
           >
             <Download className="w-4 h-4 shrink-0" />
             <span>{t('exportBackup')}</span>
@@ -1106,15 +1132,15 @@ export function AccountsView({
               setRestoreError('');
               fileInputRef.current?.click();
             }}
-            className="w-full sm:w-auto min-h-[44px] sm:min-h-[40px] px-3.5 py-2 text-xs font-medium text-emerald-800 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 rounded-xl sm:rounded-lg inline-flex items-center justify-center gap-1.5 text-center leading-snug sm:whitespace-nowrap"
+            className="w-full sm:w-auto min-h-[44px] sm:min-h-[40px] px-3.5 py-2 text-xs font-semibold text-emerald-950 bg-[#EAF0EC] hover:bg-emerald-100 rounded-xl inline-flex items-center justify-center gap-1.5 text-center leading-snug sm:whitespace-nowrap transition-colors"
           >
-            <Upload className="w-4 h-4 shrink-0" />
+            <Upload className="w-4 h-4 text-emerald-700 shrink-0" />
             <span>{t('restoreBackup')}</span>
           </button>
           <button
             type="button"
             onClick={() => setConfirmingReset(true)}
-            className="w-full sm:w-auto min-h-[44px] sm:min-h-[40px] px-3.5 py-2 text-xs font-medium text-red-700 bg-red-50 hover:bg-red-100 border border-red-200 rounded-xl sm:rounded-lg inline-flex items-center justify-center gap-1.5 text-center leading-snug sm:whitespace-nowrap"
+            className="w-full sm:w-auto min-h-[44px] sm:min-h-[40px] px-3.5 py-2 text-xs font-medium text-red-700 bg-red-50 hover:bg-red-100 rounded-xl inline-flex items-center justify-center gap-1.5 text-center leading-snug sm:whitespace-nowrap transition-colors"
           >
             <RotateCcw className="w-4 h-4 shrink-0" />
             <span>{t('resetAllData')}</span>

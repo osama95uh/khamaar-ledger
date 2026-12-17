@@ -950,23 +950,57 @@ app.post('/api/flock-photos', async (req, res) => {
       return res.status(404).json({ error: 'Flock not found.' });
     }
 
-    const photoData = typeof body.photoData === 'string' ? body.photoData.trim() : '';
-    if (!SAFE_DATA_IMAGE_RE.test(photoData)) {
-      return res.status(400).json({ error: 'Invalid image format. Use JPEG, PNG, or WebP.' });
-    }
-    if (photoData.length > 2_000_000) {
-      return res.status(400).json({ error: 'Photo is too large after compression.' });
-    }
-
     const takenDate = isValidDateStr(body.takenDate) ? body.takenDate : todayDateStr();
     const ageDays = Math.max(0, Math.min(2000, toInt(body.ageDays, 0)));
-    const caption = typeof body.caption === 'string' ? body.caption.trim().slice(0, 240) : '';
+    const defaultCaption = typeof body.caption === 'string' ? body.caption.trim().slice(0, 240) : '';
 
-    await db.insert(
-      `INSERT INTO flock_photos (flock_id, photo_data, taken_date, age_days, caption)
-       VALUES (?, ?, ?, ?, ?)`,
-      [flockId, photoData, takenDate, ageDays, caption]
-    );
+    const rawItems: Array<{ photoData: string; caption: string }> = [];
+    if (Array.isArray(body.photos)) {
+      if (body.photos.length === 0) {
+        return res.status(400).json({ error: 'At least one photo is required.' });
+      }
+      if (body.photos.length > 20) {
+        return res.status(400).json({ error: 'Maximum 20 photos per batch.' });
+      }
+      for (const item of body.photos) {
+        const photoData =
+          typeof item === 'string'
+            ? item.trim()
+            : typeof item?.photoData === 'string'
+            ? item.photoData.trim()
+            : '';
+        const itemCaption =
+          typeof item === 'object' && item && typeof item.caption === 'string'
+            ? item.caption.trim().slice(0, 240)
+            : defaultCaption;
+        if (!SAFE_DATA_IMAGE_RE.test(photoData)) {
+          return res.status(400).json({ error: 'Invalid image format. Use JPEG, PNG, or WebP.' });
+        }
+        if (photoData.length > 2_000_000) {
+          return res.status(400).json({ error: 'Photo is too large after compression.' });
+        }
+        rawItems.push({ photoData, caption: itemCaption });
+      }
+    } else {
+      const photoData = typeof body.photoData === 'string' ? body.photoData.trim() : '';
+      if (!SAFE_DATA_IMAGE_RE.test(photoData)) {
+        return res.status(400).json({ error: 'Invalid image format. Use JPEG, PNG, or WebP.' });
+      }
+      if (photoData.length > 2_000_000) {
+        return res.status(400).json({ error: 'Photo is too large after compression.' });
+      }
+      rawItems.push({ photoData, caption: defaultCaption });
+    }
+
+    await withTransaction(async (tx) => {
+      for (const item of rawItems) {
+        await tx.insert(
+          `INSERT INTO flock_photos (flock_id, photo_data, taken_date, age_days, caption)
+           VALUES (?, ?, ?, ?, ?)`,
+          [flockId, item.photoData, takenDate, ageDays, item.caption]
+        );
+      }
+    });
 
     res.status(201).json(await getFarmStateSnapshot());
   } catch (err) {

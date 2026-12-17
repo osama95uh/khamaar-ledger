@@ -1,5 +1,16 @@
 import React, { useMemo, useRef, useState } from 'react';
-import { Camera, ImagePlus, Trash2, Upload } from 'lucide-react';
+import {
+  Camera,
+  ChevronLeft,
+  ChevronRight,
+  ImagePlus,
+  Layers,
+  Loader2,
+  Plus,
+  Trash2,
+  Upload,
+  X,
+} from 'lucide-react';
 import type { Lang, TranslationKey } from '../i18n/translations.ts';
 import { formatDateShort, todayISO } from '../lib/farmCalculations.ts';
 import { compressImageFileToDataUrl } from '../lib/imageUtils.ts';
@@ -15,6 +26,20 @@ interface FlockGalleryModalProps {
   onAddPhoto: (payload: Record<string, unknown>) => Promise<void>;
   onDeletePhoto: (id: number) => Promise<void>;
 }
+
+interface QueuedPhoto {
+  id: string;
+  dataUrl: string;
+}
+
+interface PhotoDayGroup {
+  date: string;
+  ageDays: number;
+  photos: FlockPhoto[];
+}
+
+const MAX_QUEUE_SIZE = 20;
+const UPLOAD_CHUNK_SIZE = 6;
 
 function calcAgeOnDate(startDateStr: string, targetDateStr: string): number {
   const [sy, sm, sd] = startDateStr.split('-').map(Number);
@@ -34,7 +59,10 @@ export function FlockGalleryModal({
   onDeletePhoto,
 }: FlockGalleryModalProps) {
   const fileRef = useRef<HTMLInputElement>(null);
-  const [previewData, setPreviewData] = useState('');
+  const [queuedPhotos, setQueuedPhotos] = useState<QueuedPhoto[]>([]);
+  const [processingStatus, setProcessingStatus] = useState<{ done: number; total: number } | null>(
+    null
+  );
   const [takenDate, setTakenDate] = useState(todayISO());
   const [ageDays, setAgeDays] = useState('0');
   const [caption, setCaption] = useState('');
@@ -50,9 +78,43 @@ export function FlockGalleryModal({
       .sort((a, b) => b.takenDate.localeCompare(a.takenDate) || b.id - a.id);
   }, [flock, photos]);
 
+  const dayGroups = useMemo<PhotoDayGroup[]>(() => {
+    const map = new Map<string, PhotoDayGroup>();
+    for (const ph of flockPhotos) {
+      const existing = map.get(ph.takenDate);
+      if (existing) {
+        existing.photos.push(ph);
+      } else {
+        map.set(ph.takenDate, {
+          date: ph.takenDate,
+          ageDays: ph.ageDays,
+          photos: [ph],
+        });
+      }
+    }
+    return Array.from(map.values());
+  }, [flockPhotos]);
+
+  const selectedPhotoContext = useMemo(() => {
+    if (!selectedPhoto) return null;
+    const index = flockPhotos.findIndex((p) => p.id === selectedPhoto.id);
+    if (index < 0) return null;
+    const group = dayGroups.find((g) => g.date === selectedPhoto.takenDate);
+    const groupIndex = group ? group.photos.findIndex((p) => p.id === selectedPhoto.id) : -1;
+    return {
+      index,
+      total: flockPhotos.length,
+      prev: index > 0 ? flockPhotos[index - 1] : null,
+      next: index < flockPhotos.length - 1 ? flockPhotos[index + 1] : null,
+      groupCount: group?.photos.length ?? 1,
+      groupIndex,
+    };
+  }, [dayGroups, flockPhotos, selectedPhoto]);
+
   function resetForm(targetFlock: Flock | null) {
     const today = todayISO();
-    setPreviewData('');
+    setQueuedPhotos([]);
+    setProcessingStatus(null);
     setTakenDate(today);
     setAgeDays(targetFlock ? String(calcAgeOnDate(targetFlock.startDate, today)) : '0');
     setCaption('');
@@ -60,24 +122,74 @@ export function FlockGalleryModal({
   }
 
   async function handleFileSelect(e: React.ChangeEvent<HTMLInputElement>) {
-    const file = e.target.files?.[0];
+    const fileList = Array.from(e.target.files ?? []);
     e.target.value = '';
-    if (!file) return;
-    setError('');
-    try {
-      const compressed = await compressImageFileToDataUrl(file, {
-        maxDimension: 820,
-        quality: 0.74,
-      });
-      setPreviewData(compressed);
-      if (flock) {
+    if (fileList.length === 0) return;
+
+    const remainingSlots = MAX_QUEUE_SIZE - queuedPhotos.length;
+    if (remainingSlots <= 0) {
+      setError(
+        lang === 'bn'
+          ? `একসাথে সর্বোচ্চ ${MAX_QUEUE_SIZE}টি ছবি যোগ করা যাবে`
+          : `You can queue up to ${MAX_QUEUE_SIZE} photos at once`
+      );
+      return;
+    }
+
+    const filesToProcess = fileList.slice(0, remainingSlots);
+    const wasEmpty = queuedPhotos.length === 0;
+    setError(
+      fileList.length > remainingSlots
+        ? lang === 'bn'
+          ? `সর্বোচ্চ ${MAX_QUEUE_SIZE}টি ছবি নেওয়া হয়েছে`
+          : `Only the first ${remainingSlots} photo(s) were added (max ${MAX_QUEUE_SIZE})`
+        : ''
+    );
+    setProcessingStatus({ done: 0, total: filesToProcess.length });
+
+    const newlyCompressed: QueuedPhoto[] = [];
+    let failedCount = 0;
+
+    for (let i = 0; i < filesToProcess.length; i++) {
+      const file = filesToProcess[i];
+      try {
+        const compressed = await compressImageFileToDataUrl(file, {
+          maxDimension: 820,
+          quality: 0.74,
+        });
+        newlyCompressed.push({
+          id: `${Date.now()}-${i}-${Math.random().toString(36).slice(2, 7)}`,
+          dataUrl: compressed,
+        });
+      } catch {
+        failedCount += 1;
+      } finally {
+        setProcessingStatus({ done: i + 1, total: filesToProcess.length });
+      }
+    }
+
+    setProcessingStatus(null);
+
+    if (newlyCompressed.length > 0) {
+      setQueuedPhotos((prev) => [...prev, ...newlyCompressed]);
+      if (wasEmpty && flock) {
         const today = todayISO();
         setTakenDate(today);
         setAgeDays(String(calcAgeOnDate(flock.startDate, today)));
       }
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to load photo');
     }
+
+    if (failedCount > 0) {
+      setError(
+        lang === 'bn'
+          ? `${failedCount}টি ফাইল ছবি হিসেবে লোড করা যায়নি`
+          : `${failedCount} file(s) could not be loaded as images`
+      );
+    }
+  }
+
+  function removeQueuedPhoto(id: string) {
+    setQueuedPhotos((prev) => prev.filter((item) => item.id !== id));
   }
 
   function handleDateChange(nextDate: string) {
@@ -90,23 +202,42 @@ export function FlockGalleryModal({
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     if (!flock) return;
-    if (!previewData) {
-      setError(lang === 'bn' ? 'প্রথমে একটি ছবি নির্বাচন করুন' : 'Please select a photo first');
+    if (queuedPhotos.length === 0) {
+      setError(
+        lang === 'bn' ? 'প্রথমে অন্তত একটি ছবি নির্বাচন করুন' : 'Please select at least one photo first'
+      );
       return;
     }
     setError('');
     setUploading(true);
     try {
-      await onAddPhoto({
-        flockId: flock.id,
-        photoData: previewData,
-        takenDate: takenDate || todayISO(),
-        ageDays: Math.max(0, Math.trunc(Number(ageDays) || 0)),
-        caption: caption.trim(),
-      });
+      const resolvedDate = takenDate || todayISO();
+      const resolvedAge = Math.max(0, Math.trunc(Number(ageDays) || 0));
+      const resolvedCaption = caption.trim();
+
+      if (queuedPhotos.length === 1) {
+        await onAddPhoto({
+          flockId: flock.id,
+          photoData: queuedPhotos[0].dataUrl,
+          takenDate: resolvedDate,
+          ageDays: resolvedAge,
+          caption: resolvedCaption,
+        });
+      } else {
+        for (let i = 0; i < queuedPhotos.length; i += UPLOAD_CHUNK_SIZE) {
+          const chunk = queuedPhotos.slice(i, i + UPLOAD_CHUNK_SIZE);
+          await onAddPhoto({
+            flockId: flock.id,
+            photos: chunk.map((item) => item.dataUrl),
+            takenDate: resolvedDate,
+            ageDays: resolvedAge,
+            caption: resolvedCaption,
+          });
+        }
+      }
       resetForm(flock);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to save photo');
+      setError(err instanceof Error ? err.message : 'Failed to save photo(s)');
     } finally {
       setUploading(false);
     }
@@ -137,62 +268,116 @@ export function FlockGalleryModal({
         <div className="space-y-5">
           <p className="text-xs text-slate-600">{t('flockGallerySubtitle')}</p>
 
-          {/* Upload / Add Photo Form */}
-          <form
-            onSubmit={handleSubmit}
-            className="bg-slate-50 border border-slate-200 rounded-xl p-4 space-y-3"
-          >
+          {/* Upload / Multi-Photo Form */}
+          <form onSubmit={handleSubmit} className="bg-[#EAF0EC] rounded-2xl p-4 space-y-3.5">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <span className="text-xs font-semibold text-slate-800 inline-flex items-center gap-1.5">
-                <Camera className="w-4 h-4 text-emerald-700" />
-                {t('flockGalleryAddPhoto')}
-              </span>
+              <div className="space-y-0.5">
+                <span className="text-xs font-semibold text-slate-900 inline-flex items-center gap-1.5">
+                  <Camera className="w-4 h-4 text-emerald-700" />
+                  {t('flockGalleryAddPhoto')}
+                </span>
+                <p className="text-[11px] text-slate-600">
+                  {lang === 'bn'
+                    ? 'একসাথে ১ বা একাধিক ছবি বাছাই করে সংরক্ষণ করুন'
+                    : 'Select one or multiple photos at once'}
+                </p>
+              </div>
               <input
                 ref={fileRef}
                 type="file"
                 accept="image/*"
+                multiple
                 onChange={handleFileSelect}
                 className="hidden"
               />
               <button
                 type="button"
+                disabled={Boolean(processingStatus) || uploading}
                 onClick={() => fileRef.current?.click()}
-                className="min-h-[44px] sm:min-h-[38px] px-3.5 py-1.5 text-xs font-medium text-emerald-800 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 rounded-lg inline-flex items-center gap-1.5"
+                className="min-h-[44px] sm:min-h-[38px] px-3.5 py-2 text-xs font-semibold text-emerald-950 bg-white hover:bg-emerald-50 border border-emerald-200/80 rounded-xl inline-flex items-center gap-1.5 transition-colors disabled:opacity-50"
               >
-                <Upload className="w-3.5 h-3.5" />
-                {previewData
-                  ? lang === 'bn'
-                    ? 'অন্য ছবি বাছাই করুন'
-                    : 'Change Photo'
-                  : lang === 'bn'
-                  ? 'ছবি তুলুন / আপলোড'
-                  : 'Camera / Upload'}
+                {queuedPhotos.length > 0 ? (
+                  <>
+                    <Plus className="w-3.5 h-3.5 text-emerald-700" />
+                    {lang === 'bn' ? 'আরও ছবি যোগ করুন' : 'Add More Photos'}
+                  </>
+                ) : (
+                  <>
+                    <Upload className="w-3.5 h-3.5 text-emerald-700" />
+                    {lang === 'bn' ? 'একাধিক ছবি বাছাই করুন' : 'Select Photos'}
+                  </>
+                )}
               </button>
             </div>
 
-            {previewData && (
+            {processingStatus && (
+              <div className="flex items-center gap-2 text-xs font-medium text-emerald-900 bg-white/80 rounded-xl px-3 py-2.5">
+                <Loader2 className="w-4 h-4 animate-spin text-emerald-700 shrink-0" />
+                <span className="tabular-nums">
+                  {lang === 'bn'
+                    ? `ছবি প্রস্তুত হচ্ছে (${processingStatus.done}/${processingStatus.total})...`
+                    : `Preparing photos (${processingStatus.done}/${processingStatus.total})...`}
+                </span>
+              </div>
+            )}
+
+            {queuedPhotos.length > 0 && (
               <div className="space-y-3 pt-1">
-                <div className="relative rounded-lg overflow-hidden border border-slate-200 bg-white max-h-56 flex items-center justify-center">
-                  <img
-                    src={previewData}
-                    alt="Preview"
-                    className="max-h-56 w-auto object-contain"
-                  />
+                <div className="flex items-center justify-between text-xs">
+                  <span className="font-semibold text-emerald-900 tabular-nums">
+                    {lang === 'bn'
+                      ? `${queuedPhotos.length}টি ছবি নির্বাচিত`
+                      : `${queuedPhotos.length} photo${queuedPhotos.length > 1 ? 's' : ''} ready`}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => resetForm(flock)}
+                    className="text-[11px] font-medium text-slate-600 hover:text-slate-900"
+                  >
+                    {lang === 'bn' ? 'সব বাদ দিন' : 'Clear all'}
+                  </button>
                 </div>
+
+                <div className="grid grid-cols-3 sm:grid-cols-4 gap-2">
+                  {queuedPhotos.map((item, idx) => (
+                    <div
+                      key={item.id}
+                      className="relative aspect-[4/3] rounded-xl overflow-hidden bg-white border border-slate-200/80"
+                    >
+                      <img
+                        src={item.dataUrl}
+                        alt={`Selected ${idx + 1}`}
+                        className="w-full h-full object-cover"
+                      />
+                      <span className="absolute bottom-1 left-1 px-1.5 py-0.5 rounded bg-slate-950/75 text-white text-[10px] font-mono tabular-nums">
+                        {idx + 1}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => removeQueuedPhoto(item.id)}
+                        aria-label={t('delete')}
+                        className="absolute top-1 right-1 h-7 w-7 rounded-lg bg-slate-950/75 hover:bg-red-600 text-white flex items-center justify-center transition-colors"
+                      >
+                        <X className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+                  ))}
+                </div>
+
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
                   <div>
-                    <label className="block text-[11px] font-medium text-slate-600 mb-1">
+                    <label className="block text-[11px] font-medium text-slate-700 mb-1">
                       {t('date')}
                     </label>
                     <input
                       type="date"
                       value={takenDate}
                       onChange={(e) => handleDateChange(e.target.value)}
-                      className="w-full h-11 sm:h-9 px-2.5 bg-white border border-slate-300 rounded-lg text-base sm:text-xs font-mono"
+                      className="w-full h-11 sm:h-9 px-2.5 bg-white border border-slate-200 rounded-xl sm:rounded-lg text-base sm:text-xs font-mono"
                     />
                   </div>
                   <div>
-                    <label className="block text-[11px] font-medium text-slate-600 mb-1">
+                    <label className="block text-[11px] font-medium text-slate-700 mb-1">
                       {t('flockAgeLabel')}
                     </label>
                     <input
@@ -201,11 +386,11 @@ export function FlockGalleryModal({
                       max={2000}
                       value={ageDays}
                       onChange={(e) => setAgeDays(e.target.value)}
-                      className="w-full h-11 sm:h-9 px-2.5 bg-white border border-slate-300 rounded-lg text-base sm:text-xs font-mono tabular-nums"
+                      className="w-full h-11 sm:h-9 px-2.5 bg-white border border-slate-200 rounded-xl sm:rounded-lg text-base sm:text-xs font-mono tabular-nums"
                     />
                   </div>
                   <div>
-                    <label className="block text-[11px] font-medium text-slate-600 mb-1">
+                    <label className="block text-[11px] font-medium text-slate-700 mb-1">
                       {t('notes')}
                     </label>
                     <input
@@ -213,25 +398,32 @@ export function FlockGalleryModal({
                       value={caption}
                       onChange={(e) => setCaption(e.target.value)}
                       placeholder={t('flockGalleryCaptionPlaceholder')}
-                      className="w-full h-11 sm:h-9 px-2.5 bg-white border border-slate-300 rounded-lg text-base sm:text-xs"
+                      className="w-full h-11 sm:h-9 px-2.5 bg-white border border-slate-200 rounded-xl sm:rounded-lg text-base sm:text-xs"
                     />
                   </div>
                 </div>
+
                 <div className="grid grid-cols-2 sm:flex sm:justify-end gap-2">
                   <button
                     type="button"
                     onClick={() => resetForm(flock)}
-                    className="min-h-[44px] sm:min-h-[36px] px-3 py-1.5 text-xs font-medium text-slate-600 bg-white border border-slate-200 rounded-lg hover:bg-slate-100"
+                    className="min-h-[44px] sm:min-h-[38px] px-3 py-1.5 text-xs font-medium text-slate-700 bg-white rounded-xl sm:rounded-lg hover:bg-slate-100"
                   >
                     {t('cancel')}
                   </button>
                   <button
                     type="submit"
-                    disabled={uploading}
-                    className="min-h-[44px] sm:min-h-[36px] px-4 py-1.5 text-xs font-medium text-white bg-emerald-700 hover:bg-emerald-800 disabled:opacity-50 rounded-lg inline-flex items-center justify-center gap-1.5"
+                    disabled={uploading || Boolean(processingStatus)}
+                    className="min-h-[44px] sm:min-h-[38px] px-4 py-1.5 text-xs font-semibold text-white bg-emerald-700 hover:bg-emerald-800 disabled:opacity-50 rounded-xl sm:rounded-lg inline-flex items-center justify-center gap-1.5"
                   >
                     <ImagePlus className="w-3.5 h-3.5" />
-                    {uploading ? t('saving') : t('save')}
+                    {uploading
+                      ? t('saving')
+                      : queuedPhotos.length > 1
+                      ? lang === 'bn'
+                        ? `${queuedPhotos.length}টি ছবি সংরক্ষণ`
+                        : `Save ${queuedPhotos.length} Photos`
+                      : t('save')}
                   </button>
                 </div>
               </div>
@@ -240,42 +432,75 @@ export function FlockGalleryModal({
             {error && <p className="text-xs font-medium text-red-600">{error}</p>}
           </form>
 
-          {/* Selected Photo Detail View */}
-          {selectedPhoto && (
-            <div className="bg-white border border-emerald-200 rounded-xl p-4 space-y-3">
-              <div className="flex items-center justify-between gap-2">
+          {/* Selected Photo Detail Lightbox */}
+          {selectedPhoto && selectedPhotoContext && (
+            <div className="bg-white border border-emerald-200 rounded-2xl p-4 space-y-3 shadow-xs">
+              <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="flex items-center gap-2 text-xs">
-                  <span className="px-2 py-0.5 rounded bg-emerald-50 text-emerald-800 font-mono font-semibold border border-emerald-200">
-                    {lang === 'bn' ? `বয়স ${selectedPhoto.ageDays} দিন` : `Day ${selectedPhoto.ageDays}`}
+                  <span className="px-2 py-0.5 rounded-md bg-[#EAF0EC] text-emerald-900 font-mono font-semibold tabular-nums">
+                    {lang === 'bn'
+                      ? `বয়স ${selectedPhoto.ageDays} দিন`
+                      : `Day ${selectedPhoto.ageDays}`}
                   </span>
                   <span className="font-mono text-slate-500">
                     {formatDateShort(selectedPhoto.takenDate)}
                   </span>
+                  {selectedPhotoContext.groupCount > 1 && (
+                    <span className="text-[11px] font-mono text-emerald-700 tabular-nums">
+                      ({selectedPhotoContext.groupIndex + 1}/{selectedPhotoContext.groupCount})
+                    </span>
+                  )}
                 </div>
                 <button
                   type="button"
                   onClick={() => setSelectedPhoto(null)}
-                  className="min-h-[36px] px-2 text-xs text-slate-500 hover:text-slate-800"
+                  className="min-h-[36px] px-2.5 text-xs font-medium text-slate-500 hover:text-slate-900 rounded-lg hover:bg-slate-100"
                 >
                   {t('close')}
                 </button>
               </div>
-              <div className="rounded-lg overflow-hidden bg-slate-950/5 border border-slate-200 flex items-center justify-center max-h-80">
+
+              <div className="relative rounded-xl overflow-hidden bg-slate-950/5 flex items-center justify-center max-h-80">
                 <img
                   src={selectedPhoto.photoData}
                   alt={selectedPhoto.caption || flock.name}
                   className="max-h-80 w-auto object-contain"
                 />
+                {selectedPhotoContext.prev && (
+                  <button
+                    type="button"
+                    onClick={() => setSelectedPhoto(selectedPhotoContext.prev)}
+                    aria-label={lang === 'bn' ? 'আগের ছবি' : 'Previous photo'}
+                    className="absolute left-2 top-1/2 -translate-y-1/2 h-10 w-10 rounded-xl bg-white/90 hover:bg-white text-slate-800 shadow-sm flex items-center justify-center"
+                  >
+                    <ChevronLeft className="w-5 h-5" />
+                  </button>
+                )}
+                {selectedPhotoContext.next && (
+                  <button
+                    type="button"
+                    onClick={() => setSelectedPhoto(selectedPhotoContext.next)}
+                    aria-label={lang === 'bn' ? 'পরের ছবি' : 'Next photo'}
+                    className="absolute right-2 top-1/2 -translate-y-1/2 h-10 w-10 rounded-xl bg-white/90 hover:bg-white text-slate-800 shadow-sm flex items-center justify-center"
+                  >
+                    <ChevronRight className="w-5 h-5" />
+                  </button>
+                )}
               </div>
+
               {selectedPhoto.caption && (
                 <p className="text-sm text-slate-700">{selectedPhoto.caption}</p>
               )}
-              <div className="flex items-center justify-end gap-2 pt-1">
+
+              <div className="flex items-center justify-between gap-2 pt-1">
+                <span className="text-[11px] font-mono text-slate-400 tabular-nums">
+                  {selectedPhotoContext.index + 1} / {selectedPhotoContext.total}
+                </span>
                 <button
                   type="button"
                   disabled={deletingId === selectedPhoto.id}
                   onClick={() => void handleDelete(selectedPhoto.id)}
-                  className="min-h-[42px] sm:min-h-[38px] px-3.5 py-1.5 text-xs font-medium text-red-700 bg-red-50 hover:bg-red-100 border border-red-200 rounded-lg inline-flex items-center gap-1.5 disabled:opacity-50"
+                  className="min-h-[42px] sm:min-h-[38px] px-3.5 py-1.5 text-xs font-medium text-red-700 bg-red-50 hover:bg-red-100 rounded-xl sm:rounded-lg inline-flex items-center gap-1.5 disabled:opacity-50"
                 >
                   <Trash2 className="w-3.5 h-3.5" />
                   {t('delete')}
@@ -284,57 +509,137 @@ export function FlockGalleryModal({
             </div>
           )}
 
-          {/* Photo Timeline Grid */}
+          {/* Day-Grouped Photo Timeline */}
           {flockPhotos.length === 0 ? (
-            <div className="py-8 text-center text-sm text-slate-500 border border-dashed border-slate-200 rounded-xl">
+            <div className="py-10 text-center text-sm text-slate-500 bg-slate-50 rounded-2xl">
               {t('flockGalleryNoPhotos')}
             </div>
           ) : (
-            <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
-              {flockPhotos.map((photo) => (
-                <div
-                  key={photo.id}
-                  className={`group relative rounded-xl overflow-hidden border bg-white transition-all ${
-                    selectedPhoto?.id === photo.id
-                      ? 'border-emerald-600 ring-2 ring-emerald-200'
-                      : 'border-slate-200 hover:border-emerald-300'
-                  }`}
-                >
-                  <button
-                    type="button"
-                    onClick={() => setSelectedPhoto(photo)}
-                    className="w-full text-left block focus:outline-none"
-                  >
-                    <div className="aspect-[4/3] bg-slate-100 overflow-hidden relative">
-                      <img
-                        src={photo.photoData}
-                        alt={photo.caption || flock.name}
-                        className="w-full h-full object-cover"
-                      />
-                      <span className="absolute top-2 left-2 px-2 py-0.5 text-[10px] font-mono font-semibold bg-slate-900/75 text-white rounded">
-                        {lang === 'bn' ? `${photo.ageDays} দিন` : `Day ${photo.ageDays}`}
-                      </span>
+            <div className="space-y-4">
+              <div className="flex items-center justify-between text-xs text-slate-500 px-0.5">
+                <span className="font-medium text-slate-700 tabular-nums">
+                  {lang === 'bn'
+                    ? `মোট ${flockPhotos.length}টি ছবি · ${dayGroups.length} দিন`
+                    : `${flockPhotos.length} photo${flockPhotos.length > 1 ? 's' : ''} across ${dayGroups.length} day${dayGroups.length > 1 ? 's' : ''}`}
+                </span>
+              </div>
+
+              <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+                {dayGroups.map((group) => {
+                  if (group.photos.length > 1) {
+                    return (
+                      <section
+                        key={group.date}
+                        className="col-span-full bg-slate-50/90 border border-slate-200/80 rounded-2xl p-3 sm:p-4 space-y-3"
+                      >
+                        <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-slate-200/70">
+                          <div className="flex items-center gap-2">
+                            <span className="px-2 py-0.5 rounded-md bg-[#0D1F18] text-emerald-300 text-[11px] font-mono font-semibold tabular-nums">
+                              {lang === 'bn' ? `${group.ageDays} দিন` : `Day ${group.ageDays}`}
+                            </span>
+                            <span className="text-xs font-mono font-medium text-slate-700">
+                              {formatDateShort(group.date)}
+                            </span>
+                          </div>
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-[#EAF0EC] text-emerald-900 text-[11px] font-semibold tabular-nums">
+                            <Layers className="w-3 h-3 text-emerald-700" />
+                            {lang === 'bn'
+                              ? `${group.photos.length}টি ছবি`
+                              : `${group.photos.length} photos`}
+                          </span>
+                        </div>
+
+                        <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
+                          {group.photos.map((photo) => (
+                            <div
+                              key={photo.id}
+                              className={`group relative rounded-xl overflow-hidden bg-white transition-all ${
+                                selectedPhoto?.id === photo.id
+                                  ? 'ring-2 ring-emerald-600 shadow-sm'
+                                  : 'border border-slate-200/70 hover:border-emerald-300'
+                              }`}
+                            >
+                              <button
+                                type="button"
+                                onClick={() => setSelectedPhoto(photo)}
+                                className="w-full text-left block focus:outline-none"
+                              >
+                                <div className="aspect-[4/3] bg-slate-100 overflow-hidden">
+                                  <img
+                                    src={photo.photoData}
+                                    alt={photo.caption || flock.name}
+                                    className="w-full h-full object-cover"
+                                  />
+                                </div>
+                                {photo.caption && (
+                                  <div className="px-2.5 py-2 text-xs text-slate-700 truncate">
+                                    {photo.caption}
+                                  </div>
+                                )}
+                              </button>
+                              <button
+                                type="button"
+                                disabled={deletingId === photo.id}
+                                onClick={() => void handleDelete(photo.id)}
+                                aria-label={t('delete')}
+                                className="absolute top-1.5 right-1.5 h-8 w-8 sm:h-7 sm:w-7 rounded-lg bg-white/95 text-slate-600 hover:text-red-600 flex items-center justify-center shadow-sm"
+                              >
+                                <Trash2 className="w-3.5 h-3.5" />
+                              </button>
+                            </div>
+                          ))}
+                        </div>
+                      </section>
+                    );
+                  }
+
+                  const photo = group.photos[0];
+                  return (
+                    <div
+                      key={photo.id}
+                      className={`group relative rounded-xl overflow-hidden bg-white transition-all ${
+                        selectedPhoto?.id === photo.id
+                          ? 'ring-2 ring-emerald-600 shadow-sm'
+                          : 'border border-slate-200 hover:border-emerald-300'
+                      }`}
+                    >
+                      <button
+                        type="button"
+                        onClick={() => setSelectedPhoto(photo)}
+                        className="w-full text-left block focus:outline-none"
+                      >
+                        <div className="aspect-[4/3] bg-slate-100 overflow-hidden relative">
+                          <img
+                            src={photo.photoData}
+                            alt={photo.caption || flock.name}
+                            className="w-full h-full object-cover"
+                          />
+                          <span className="absolute top-2 left-2 px-2 py-0.5 text-[10px] font-mono font-semibold bg-[#0D1F18]/85 text-emerald-300 rounded-md tabular-nums">
+                            {lang === 'bn' ? `${photo.ageDays} দিন` : `Day ${photo.ageDays}`}
+                          </span>
+                        </div>
+                        <div className="p-2.5 space-y-0.5">
+                          <div className="text-[11px] font-mono text-slate-500">
+                            {formatDateShort(photo.takenDate)}
+                          </div>
+                          <div className="text-xs text-slate-800 truncate">
+                            {photo.caption || (lang === 'bn' ? 'বৃদ্ধির ছবি' : 'Growth photo')}
+                          </div>
+                        </div>
+                      </button>
+                      <button
+                        type="button"
+                        disabled={deletingId === photo.id}
+                        onClick={() => void handleDelete(photo.id)}
+                        aria-label={t('delete')}
+                        className="absolute top-2 right-2 h-8 w-8 sm:h-7 sm:w-7 rounded-lg bg-white/95 text-slate-600 hover:text-red-600 flex items-center justify-center shadow-sm"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </button>
                     </div>
-                    <div className="p-2.5 space-y-0.5">
-                      <div className="text-[11px] font-mono text-slate-500">
-                        {formatDateShort(photo.takenDate)}
-                      </div>
-                      <div className="text-xs text-slate-800 truncate">
-                        {photo.caption || (lang === 'bn' ? 'বৃদ্ধির ছবি' : 'Growth photo')}
-                      </div>
-                    </div>
-                  </button>
-                  <button
-                    type="button"
-                    disabled={deletingId === photo.id}
-                    onClick={() => void handleDelete(photo.id)}
-                    aria-label={t('delete')}
-                    className="absolute top-2 right-2 h-9 w-9 sm:h-7 sm:w-7 rounded-lg sm:rounded-md bg-white/95 text-slate-600 hover:text-red-600 flex items-center justify-center shadow-sm"
-                  >
-                    <Trash2 className="w-4 h-4 sm:w-3.5 sm:h-3.5" />
-                  </button>
-                </div>
-              ))}
+                  );
+                })}
+              </div>
             </div>
           )}
         </div>

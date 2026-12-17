@@ -9,14 +9,27 @@
   html {
     font-family: var(--font-sans);
     scroll-behavior: smooth;
+    color-scheme: light;
     -webkit-tap-highlight-color: transparent;
+  }
+
+  h1,
+  h2,
+  h3 {
+    text-wrap: balance;
   }
 
   button,
   a,
   select,
-  input {
+  input,
+  textarea {
     touch-action: manipulation;
+  }
+
+  :where(button, a, input, select, textarea, [tabindex]):focus-visible {
+    outline: 2px solid #059669;
+    outline-offset: 2px;
   }
 
   .tabular-nums {
@@ -37,3 +50,24 @@
   padding-bottom: env(safe-area-inset-bottom, 0px);
 }
 
+.hairline-grid-bg {
+  background-image:
+    linear-gradient(to right, rgba(236, 253, 245, 0.055) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(236, 253, 245, 0.055) 1px, transparent 1px);
+  background-size: 28px 28px;
+}
+
+.hairline-sage-grid {
+  background-image:
+    linear-gradient(to right, rgba(16, 42, 30, 0.04) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(16, 42, 30, 0.04) 1px, transparent 1px);
+  background-size: 24px 24px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hairline-motion {
+    transform: none !important;
+    transition: none !important;
+    animation: none !important;
+  }
+}

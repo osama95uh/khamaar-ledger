@@ -10,6 +10,11 @@ import {
   todayISO,
 } from '../lib/farmCalculations.ts';
 import type { BatchSpecies, BatchStatus, FarmStateSnapshot, IncubatorBatch } from '../types/farm.ts';
+import {
+  HairlineEmptyStateSketch,
+  HairlineIncubatorBlueprint,
+  useHairlinePointer,
+} from './HairlineArtwork.tsx';
 import { Modal } from './Modal.tsx';
 
 interface IncubatorViewProps {
@@ -33,6 +38,8 @@ export function IncubatorView({
   onUpdateBatch,
   onDeleteBatch,
 }: IncubatorViewProps) {
+  const { offset, onPointerMove, onPointerLeave } = useHairlinePointer();
+
   const motherFlocks = useMemo(
     () => data.flocks.filter((f) => f.status === 'active' && f.stage === 'mother_flock'),
     [data.flocks]
@@ -199,55 +206,71 @@ export function IncubatorView({
     : null;
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-5 sm:space-y-6">
       {/* Header & Primary Action */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
-          <h1 className="text-xl sm:text-2xl font-semibold text-slate-900">{t('incubatorHeading')}</h1>
+          <h1 className="text-xl sm:text-2xl font-semibold tracking-tight text-slate-900">
+            {t('incubatorHeading')}
+          </h1>
           <p className="text-sm text-slate-600 mt-0.5">{t('incubatorSubtitle')}</p>
         </div>
         <button
           type="button"
           onClick={() => onOpenCreateChange(true)}
-          className="min-h-[44px] px-4 py-2 text-sm font-medium text-white bg-emerald-700 hover:bg-emerald-800 rounded-lg transition-colors inline-flex items-center justify-center gap-2 whitespace-nowrap shrink-0"
+          className="min-h-[44px] px-4 py-2 text-sm font-semibold text-white bg-emerald-700 hover:bg-emerald-800 rounded-xl transition-colors inline-flex items-center justify-center gap-2 whitespace-nowrap shrink-0"
         >
           <Plus className="w-4 h-4" />
           {t('newBatchBtn')}
         </button>
       </div>
 
-      {/* 188-Egg Machine Capacity Strip */}
-      <div className="bg-white border border-slate-200 rounded-2xl sm:rounded-xl p-4 sm:p-5 space-y-3">
-        <div className="flex flex-wrap items-baseline justify-between gap-2">
-          <div className="text-sm font-semibold text-slate-900">{t('incubatorStatusTitle')}</div>
-          <div className="text-sm font-mono tabular-nums text-slate-700">
-            <span className="font-semibold text-slate-900">{data.activeEggsInIncubator}</span> /{' '}
-            {data.incubatorCapacity} {t('eggsUnit')} ·{' '}
-            <span className="text-emerald-700">
-              {data.remainingIncubatorSlots} {t('kpiIncubatorFree')}
-            </span>
-          </div>
-        </div>
-        <div className="w-full h-3.5 bg-slate-100 rounded-full overflow-hidden border border-slate-200">
-          <div
-            className={`h-full transition-all duration-300 ${
-              occupancyPct >= 95 ? 'bg-amber-600' : 'bg-emerald-600'
-            }`}
-            style={{ width: `${occupancyPct}%` }}
+      {/* Hallmark Dark 188-Egg Machine Capacity Strip with Cursor-Reactive Hairline Blueprint */}
+      <div
+        onPointerMove={onPointerMove}
+        onPointerLeave={onPointerLeave}
+        className="bg-[#0D1F18] hairline-grid-bg text-white rounded-2xl p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
+      >
+        <div className="flex items-center gap-3.5 sm:gap-4 min-w-0 flex-1">
+          <HairlineIncubatorBlueprint
+            occupancyPct={occupancyPct}
+            offset={offset}
+            className="w-16 h-16 sm:w-20 sm:h-20 shrink-0"
           />
+          <div className="min-w-0 flex-1 space-y-2">
+            <div className="flex flex-wrap items-baseline justify-between gap-2">
+              <div className="text-sm font-semibold text-white">{t('incubatorStatusTitle')}</div>
+              <div className="text-xs sm:text-sm font-mono tabular-nums text-emerald-100/80">
+                <span className="font-semibold text-white">{data.activeEggsInIncubator}</span> /{' '}
+                {data.incubatorCapacity} {t('eggsUnit')} ·{' '}
+                <span className="text-emerald-300 font-semibold">
+                  {data.remainingIncubatorSlots} {t('kpiIncubatorFree')}
+                </span>
+              </div>
+            </div>
+            <div className="w-full h-2.5 bg-white/10 rounded-full overflow-hidden">
+              <div
+                className={`h-full transition-all duration-300 rounded-full ${
+                  occupancyPct >= 95 ? 'bg-amber-400' : 'bg-emerald-400'
+                }`}
+                style={{ width: `${occupancyPct}%` }}
+              />
+            </div>
+          </div>
         </div>
       </div>
 
-      {/* Batches Grid + Hatch Rate Calculator */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
+      {/* Batches Grid + Recessed Sage Hatch Rate Calculator */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
         <div className="lg:col-span-8 space-y-4">
           {data.batches.length === 0 ? (
-            <div className="bg-white border border-slate-200 rounded-xl p-8 text-center space-y-3">
+            <div className="bg-white border border-slate-200/85 rounded-2xl p-8 text-center space-y-3">
+              <HairlineEmptyStateSketch variant="incubator" className="w-24 h-18" />
               <p className="text-sm text-slate-600">{t('noDataYet')}</p>
               <button
                 type="button"
                 onClick={() => onOpenCreateChange(true)}
-                className="min-h-[42px] px-4 py-2 text-sm font-medium text-white bg-emerald-700 rounded-lg hover:bg-emerald-800 inline-flex items-center gap-2"
+                className="min-h-[44px] px-4 py-2 text-sm font-semibold text-white bg-emerald-700 rounded-xl hover:bg-emerald-800 inline-flex items-center gap-2"
               >
                 <Plus className="w-4 h-4" />
                 {t('newBatchBtn')}
@@ -278,12 +301,14 @@ export function IncubatorView({
               return (
                 <div
                   key={batch.id}
-                  className="bg-white border border-slate-200 rounded-2xl sm:rounded-xl p-4 sm:p-5 space-y-4"
+                  className="bg-white border border-slate-200/85 rounded-2xl p-4 sm:p-5 space-y-4"
                 >
                   <div className="flex items-start justify-between gap-2.5">
                     <div className="min-w-0">
                       <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
-                        <h3 className="text-base font-semibold text-slate-900">{batch.batchCode}</h3>
+                        <h3 className="text-base font-semibold tracking-tight text-slate-900">
+                          {batch.batchCode}
+                        </h3>
                         <span className="text-slate-300" aria-hidden="true">
                           ·
                         </span>
@@ -317,11 +342,11 @@ export function IncubatorView({
                       </div>
                     </div>
 
-                    <div className="flex items-center gap-2 shrink-0">
+                    <div className="flex items-center gap-1.5 shrink-0">
                       <button
                         type="button"
                         onClick={() => openEditModal(batch)}
-                        className="hidden sm:inline-flex min-h-[40px] px-3 py-1.5 text-xs font-medium text-emerald-800 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 rounded-lg transition-colors whitespace-nowrap"
+                        className="hidden sm:inline-flex min-h-[38px] px-3 py-1.5 text-xs font-semibold text-emerald-950 bg-[#EAF0EC] hover:bg-emerald-100 rounded-xl transition-colors whitespace-nowrap"
                       >
                         {t('updateCandlingHatch')}
                       </button>
@@ -329,7 +354,7 @@ export function IncubatorView({
                         type="button"
                         onClick={() => setConfirmDeleteBatch(batch)}
                         aria-label={t('delete')}
-                        className="h-10 w-10 inline-flex items-center justify-center text-slate-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors"
+                        className="h-10 w-10 inline-flex items-center justify-center text-slate-400 hover:text-red-600 hover:bg-red-50 rounded-xl transition-colors"
                       >
                         <Trash2 className="w-4 h-4" />
                       </button>
@@ -365,7 +390,7 @@ export function IncubatorView({
                   </div>
 
                   {batch.status === 'incubating' && (
-                    <div className="space-y-2 pt-2">
+                    <div className="space-y-2.5 pt-2">
                       <div className="flex items-center justify-between gap-2 text-xs text-slate-600 font-mono tabular-nums">
                         <span className="font-semibold text-slate-800">
                           {t('dayLabel')} {tl.currentDay}/{tl.totalDays}
@@ -385,21 +410,21 @@ export function IncubatorView({
                           style={{ width: `${tl.progressPct}%` }}
                         />
                       </div>
-                      {/* Crisp 3-cell date breakdown on mobile */}
-                      <div className="grid grid-cols-3 gap-1.5 sm:hidden text-[11px] bg-slate-50 border border-slate-100 rounded-xl p-2">
-                        <div className="min-w-0">
+                      {/* Borderless tonal 3-cell date breakdown on mobile */}
+                      <div className="grid grid-cols-3 divide-x divide-slate-200/70 sm:hidden text-[11px] bg-slate-50/90 rounded-xl p-2.5">
+                        <div className="min-w-0 pr-1.5">
                           <div className="text-slate-500 leading-tight">{t('candlingDay7')}</div>
                           <div className="font-mono font-semibold text-slate-800 mt-0.5">
                             {formatDateShort(tl.candling1Date)}
                           </div>
                         </div>
-                        <div className="min-w-0 border-x border-slate-200 px-1.5">
+                        <div className="min-w-0 px-2">
                           <div className="text-slate-500 leading-tight">{t('lockdownDay')}</div>
                           <div className="font-mono font-semibold text-slate-800 mt-0.5">
                             {formatDateShort(tl.lockdownDate)}
                           </div>
                         </div>
-                        <div className="min-w-0 pl-1">
+                        <div className="min-w-0 pl-2">
                           <div className="text-slate-500 leading-tight">{t('hatchDay')}</div>
                           <div className="font-mono font-semibold text-emerald-700 mt-0.5">
                             {formatDateShort(tl.hatchDate)}
@@ -458,7 +483,7 @@ export function IncubatorView({
                   <button
                     type="button"
                     onClick={() => openEditModal(batch)}
-                    className="sm:hidden w-full min-h-[44px] px-4 py-2 text-xs font-semibold text-emerald-800 bg-emerald-50 active:bg-emerald-100 border border-emerald-200 rounded-xl transition-colors"
+                    className="sm:hidden w-full min-h-[44px] px-4 py-2 text-xs font-semibold text-emerald-950 bg-[#EAF0EC] active:bg-emerald-100 rounded-xl transition-colors"
                   >
                     {t('updateCandlingHatch')}
                   </button>
@@ -468,17 +493,17 @@ export function IncubatorView({
           )}
         </div>
 
-        {/* Side Panel: Interactive Hatching Rate Calculator */}
+        {/* Hallmark Recessed Sage Side Panel: Interactive Hatching Rate Calculator */}
         <div className="lg:col-span-4">
-          <div className="bg-white border border-slate-200 rounded-2xl sm:rounded-xl p-4 sm:p-5 space-y-4 lg:sticky lg:top-6">
+          <div className="bg-[#EAF0EC] hairline-sage-grid rounded-2xl p-4 sm:p-5 space-y-4 lg:sticky lg:top-20">
             <div className="flex items-center gap-2">
-              <Calculator className="w-4 h-4 text-emerald-700 shrink-0" />
-              <h2 className="text-sm font-semibold text-slate-900">{t('hatchRateCalcTitle')}</h2>
+              <Calculator className="w-4 h-4 text-emerald-800 shrink-0" />
+              <h2 className="text-sm font-semibold text-emerald-950">{t('hatchRateCalcTitle')}</h2>
             </div>
 
             <div className="space-y-2.5 sm:space-y-3">
               <div className="flex items-center justify-between gap-3 sm:block">
-                <label className="block text-xs font-medium text-slate-600 sm:mb-1 leading-snug">
+                <label className="block text-xs font-medium text-emerald-950/75 sm:mb-1 leading-snug">
                   {t('eggsSetCount')}
                 </label>
                 <input
@@ -487,11 +512,11 @@ export function IncubatorView({
                   max={188}
                   value={calcSet}
                   onChange={(e) => setCalcSet(Math.max(1, Number(e.target.value)))}
-                  className="w-24 sm:w-full h-11 px-3 border border-slate-300 rounded-lg text-base sm:text-sm font-mono tabular-nums text-center sm:text-left focus:outline-none focus:ring-2 focus:ring-emerald-600 shrink-0"
+                  className="w-24 sm:w-full h-11 px-3 bg-white border border-slate-200/85 rounded-xl text-base sm:text-sm font-mono tabular-nums text-center sm:text-left focus:outline-none focus:ring-2 focus:ring-emerald-600 shrink-0"
                 />
               </div>
               <div className="flex items-center justify-between gap-3 sm:block">
-                <label className="block text-xs font-medium text-slate-600 sm:mb-1 leading-snug">
+                <label className="block text-xs font-medium text-emerald-950/75 sm:mb-1 leading-snug">
                   {t('infertileDay7')}
                 </label>
                 <input
@@ -500,11 +525,11 @@ export function IncubatorView({
                   max={calcSet}
                   value={calcInfertile}
                   onChange={(e) => setCalcInfertile(Math.max(0, Number(e.target.value)))}
-                  className="w-24 sm:w-full h-11 px-3 border border-slate-300 rounded-lg text-base sm:text-sm font-mono tabular-nums text-center sm:text-left focus:outline-none focus:ring-2 focus:ring-emerald-600 shrink-0"
+                  className="w-24 sm:w-full h-11 px-3 bg-white border border-slate-200/85 rounded-xl text-base sm:text-sm font-mono tabular-nums text-center sm:text-left focus:outline-none focus:ring-2 focus:ring-emerald-600 shrink-0"
                 />
               </div>
               <div className="flex items-center justify-between gap-3 sm:block">
-                <label className="block text-xs font-medium text-slate-600 sm:mb-1 leading-snug">
+                <label className="block text-xs font-medium text-emerald-950/75 sm:mb-1 leading-snug">
                   {t('hatchedChicksCount')}
                 </label>
                 <input
@@ -513,12 +538,12 @@ export function IncubatorView({
                   max={calcSet}
                   value={calcHatched}
                   onChange={(e) => setCalcHatched(Math.max(0, Number(e.target.value)))}
-                  className="w-24 sm:w-full h-11 px-3 border border-slate-300 rounded-lg text-base sm:text-sm font-mono tabular-nums text-center sm:text-left focus:outline-none focus:ring-2 focus:ring-emerald-600 shrink-0"
+                  className="w-24 sm:w-full h-11 px-3 bg-white border border-slate-200/85 rounded-xl text-base sm:text-sm font-mono tabular-nums text-center sm:text-left focus:outline-none focus:ring-2 focus:ring-emerald-600 shrink-0"
                 />
               </div>
             </div>
 
-            <div className="pt-3 border-t border-slate-100 space-y-2.5 text-sm">
+            <div className="bg-white rounded-xl p-3.5 space-y-2.5 text-sm shadow-2xs">
               <div className="flex items-center justify-between">
                 <span className="text-slate-600">{t('fertilityRate')}</span>
                 <span className="font-mono tabular-nums font-semibold text-slate-900">
@@ -532,7 +557,7 @@ export function IncubatorView({
                 </span>
               </div>
               <div className="flex items-center justify-between pt-2 border-t border-slate-100">
-                <span className="font-medium text-slate-900">{t('overallHatchRate')}</span>
+                <span className="font-semibold text-slate-900">{t('overallHatchRate')}</span>
                 <span className="font-mono tabular-nums text-lg font-semibold text-emerald-700">
                   {calcResult.overallHatchRatePct}%
                 </span>
@@ -559,7 +584,7 @@ export function IncubatorView({
                 placeholder={`BATCH-${data.batches.length + 1}`}
                 value={batchCode}
                 onChange={(e) => setBatchCode(e.target.value)}
-                className="w-full h-12 sm:h-11 px-3 border border-slate-300 rounded-lg text-base sm:text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600"
+                className="w-full h-12 sm:h-11 px-3 border border-slate-300 rounded-xl text-base sm:text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600"
               />
             </div>
             <div>
@@ -570,7 +595,7 @@ export function IncubatorView({
                 type="date"
                 value={setDate}
                 onChange={(e) => setSetDate(e.target.value)}
-                className="w-full h-12 sm:h-11 px-3 border border-slate-300 rounded-lg text-base sm:text-sm font-mono focus:outline-none focus:ring-2 focus:ring-emerald-600"
+                className="w-full h-12 sm:h-11 px-3 border border-slate-300 rounded-xl text-base sm:text-sm font-mono focus:outline-none focus:ring-2 focus:ring-emerald-600"
               />
             </div>
           </div>
@@ -583,7 +608,7 @@ export function IncubatorView({
               <select
                 value={species}
                 onChange={(e) => handleSpeciesChange(e.target.value as BatchSpecies)}
-                className="w-full h-12 sm:h-11 px-3 border border-slate-300 rounded-lg text-base sm:text-sm bg-white focus:outline-none focus:ring-2 focus:ring-emerald-600"
+                className="w-full h-12 sm:h-11 px-3 border border-slate-300 rounded-xl text-base sm:text-sm bg-white focus:outline-none focus:ring-2 focus:ring-emerald-600"
               >
                 <option value="chicken">{t('speciesChicken21')}</option>
                 <option value="duck">{t('speciesDuck28')}</option>
@@ -600,7 +625,7 @@ export function IncubatorView({
                 max={45}
                 value={incubationDays}
                 onChange={(e) => setIncubationDays(Number(e.target.value) || 21)}
-                className="w-full h-12 sm:h-11 px-3 border border-slate-300 rounded-lg text-base sm:text-sm font-mono tabular-nums focus:outline-none focus:ring-2 focus:ring-emerald-600"
+                className="w-full h-12 sm:h-11 px-3 border border-slate-300 rounded-xl text-base sm:text-sm font-mono tabular-nums focus:outline-none focus:ring-2 focus:ring-emerald-600"
               />
             </div>
           </div>
@@ -617,7 +642,7 @@ export function IncubatorView({
               placeholder="e.g. 60"
               value={eggsSet}
               onChange={(e) => setEggsSet(e.target.value)}
-              className="w-full h-12 sm:h-11 px-3 border border-slate-300 rounded-lg text-base sm:text-sm font-mono tabular-nums focus:outline-none focus:ring-2 focus:ring-emerald-600"
+              className="w-full h-12 sm:h-11 px-3 border border-slate-300 rounded-xl text-base sm:text-sm font-mono tabular-nums focus:outline-none focus:ring-2 focus:ring-emerald-600"
             />
             {exceedsCapacity && (
               <div className="mt-1.5 flex items-center gap-1.5 text-xs text-red-600 font-medium">
@@ -637,7 +662,7 @@ export function IncubatorView({
               <select
                 value={motherFlocks.length > 0 ? sourceType : 'purchased'}
                 onChange={(e) => setSourceType(e.target.value as 'own_flock' | 'purchased')}
-                className="w-full h-12 sm:h-11 px-3 border border-slate-300 rounded-lg text-base sm:text-sm bg-white focus:outline-none focus:ring-2 focus:ring-emerald-600"
+                className="w-full h-12 sm:h-11 px-3 border border-slate-300 rounded-xl text-base sm:text-sm bg-white focus:outline-none focus:ring-2 focus:ring-emerald-600"
               >
                 {motherFlocks.length > 0 && (
                   <option value="own_flock">{t('sourceOwnFlock')}</option>
@@ -653,7 +678,7 @@ export function IncubatorView({
                 <select
                   value={sourceFlockId}
                   onChange={(e) => setSourceFlockId(e.target.value)}
-                  className="w-full h-12 sm:h-11 px-3 border border-slate-300 rounded-lg text-base sm:text-sm bg-white focus:outline-none focus:ring-2 focus:ring-emerald-600"
+                  className="w-full h-12 sm:h-11 px-3 border border-slate-300 rounded-xl text-base sm:text-sm bg-white focus:outline-none focus:ring-2 focus:ring-emerald-600"
                 >
                   <option value="">--</option>
                   {motherFlocks.map((f) => (
@@ -672,7 +697,7 @@ export function IncubatorView({
               type="text"
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
-              className="w-full h-12 sm:h-11 px-3 border border-slate-300 rounded-lg text-base sm:text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600"
+              className="w-full h-12 sm:h-11 px-3 border border-slate-300 rounded-xl text-base sm:text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600"
             />
           </div>
 
@@ -682,14 +707,14 @@ export function IncubatorView({
             <button
               type="button"
               onClick={() => onOpenCreateChange(false)}
-              className="min-h-[46px] sm:min-h-[42px] px-4 py-2 text-sm font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-xl sm:rounded-lg transition-colors"
+              className="min-h-[46px] sm:min-h-[42px] px-4 py-2 text-sm font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-xl transition-colors"
             >
               {t('cancel')}
             </button>
             <button
               type="submit"
               disabled={submitting || exceedsCapacity}
-              className="min-h-[46px] sm:min-h-[42px] px-5 py-2 text-sm font-medium text-white bg-emerald-700 hover:bg-emerald-800 disabled:opacity-50 rounded-xl sm:rounded-lg transition-colors"
+              className="min-h-[46px] sm:min-h-[42px] px-5 py-2 text-sm font-semibold text-white bg-emerald-700 hover:bg-emerald-800 disabled:opacity-50 rounded-xl transition-colors"
             >
               {submitting ? t('saving') : t('save')}
             </button>
@@ -720,7 +745,7 @@ export function IncubatorView({
                   max={editingBatch.eggsSet}
                   value={infertileCount}
                   onChange={(e) => setInfertileCount(Math.max(0, Number(e.target.value)))}
-                  className="w-full h-12 sm:h-11 px-3 border border-slate-300 rounded-lg text-base sm:text-sm font-mono tabular-nums focus:outline-none focus:ring-2 focus:ring-emerald-600"
+                  className="w-full h-12 sm:h-11 px-3 border border-slate-300 rounded-xl text-base sm:text-sm font-mono tabular-nums focus:outline-none focus:ring-2 focus:ring-emerald-600"
                 />
               </div>
               <div>
@@ -733,7 +758,7 @@ export function IncubatorView({
                   max={editingBatch.eggsSet}
                   value={deadLockdown}
                   onChange={(e) => setDeadLockdown(Math.max(0, Number(e.target.value)))}
-                  className="w-full h-12 sm:h-11 px-3 border border-slate-300 rounded-lg text-base sm:text-sm font-mono tabular-nums focus:outline-none focus:ring-2 focus:ring-emerald-600"
+                  className="w-full h-12 sm:h-11 px-3 border border-slate-300 rounded-xl text-base sm:text-sm font-mono tabular-nums focus:outline-none focus:ring-2 focus:ring-emerald-600"
                 />
               </div>
             </div>
@@ -753,7 +778,7 @@ export function IncubatorView({
                     setHatchedChicks(v);
                     if (chicksForFlock > v) setChicksForFlock(v);
                   }}
-                  className="w-full h-12 sm:h-11 px-3 border border-slate-300 rounded-lg text-base sm:text-sm font-mono tabular-nums focus:outline-none focus:ring-2 focus:ring-emerald-600"
+                  className="w-full h-12 sm:h-11 px-3 border border-slate-300 rounded-xl text-base sm:text-sm font-mono tabular-nums focus:outline-none focus:ring-2 focus:ring-emerald-600"
                 />
               </div>
               <div>
@@ -768,13 +793,13 @@ export function IncubatorView({
                   onChange={(e) =>
                     setChicksForFlock(Math.max(0, Math.min(hatchedChicks, Number(e.target.value))))
                   }
-                  className="w-full h-12 sm:h-11 px-3 border border-slate-300 rounded-lg text-base sm:text-sm font-mono tabular-nums focus:outline-none focus:ring-2 focus:ring-emerald-600"
+                  className="w-full h-12 sm:h-11 px-3 border border-slate-300 rounded-xl text-base sm:text-sm font-mono tabular-nums focus:outline-none focus:ring-2 focus:ring-emerald-600"
                 />
               </div>
             </div>
 
             {editRates && (
-              <div className="bg-slate-50 border border-slate-200 rounded-lg p-3 flex flex-wrap items-center justify-between gap-2 text-xs font-mono tabular-nums">
+              <div className="bg-slate-100/80 rounded-xl p-3 flex flex-wrap items-center justify-between gap-2 text-xs font-mono tabular-nums">
                 <span>
                   {t('fertilityRate')}: <strong>{editRates.fertilityRatePct}%</strong>
                 </span>
@@ -794,7 +819,7 @@ export function IncubatorView({
               <select
                 value={editStatus}
                 onChange={(e) => setEditStatus(e.target.value as BatchStatus)}
-                className="w-full h-12 sm:h-11 px-3 border border-slate-300 rounded-lg text-base sm:text-sm bg-white focus:outline-none focus:ring-2 focus:ring-emerald-600"
+                className="w-full h-12 sm:h-11 px-3 border border-slate-300 rounded-xl text-base sm:text-sm bg-white focus:outline-none focus:ring-2 focus:ring-emerald-600"
               >
                 <option value="incubating">{t('statusIncubating')}</option>
                 <option value="hatched">{t('statusHatched')}</option>
@@ -803,8 +828,8 @@ export function IncubatorView({
             </div>
 
             {editStatus === 'hatched' && chicksForFlock > 0 && editingBatch.status !== 'hatched' && (
-              <div className="space-y-2.5 bg-emerald-50/70 border border-emerald-200 rounded-lg p-3">
-                <label className="flex items-center gap-2.5 text-xs font-medium text-emerald-900 cursor-pointer min-h-[36px]">
+              <div className="space-y-2.5 bg-[#EAF0EC] rounded-xl p-3">
+                <label className="flex items-center gap-2.5 text-xs font-medium text-emerald-950 cursor-pointer min-h-[36px]">
                   <input
                     type="checkbox"
                     checked={createBrooder}
@@ -819,7 +844,7 @@ export function IncubatorView({
                     value={brooderName}
                     onChange={(e) => setBrooderName(e.target.value)}
                     placeholder={t('newBrooderFlockName')}
-                    className="w-full h-11 sm:h-10 px-3 bg-white border border-emerald-200 rounded-lg text-base sm:text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600"
+                    className="w-full h-11 sm:h-10 px-3 bg-white border border-slate-200 rounded-xl text-base sm:text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600"
                   />
                 )}
               </div>
@@ -831,7 +856,7 @@ export function IncubatorView({
                 type="text"
                 value={editNotes}
                 onChange={(e) => setEditNotes(e.target.value)}
-                className="w-full h-12 sm:h-11 px-3 border border-slate-300 rounded-lg text-base sm:text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600"
+                className="w-full h-12 sm:h-11 px-3 border border-slate-300 rounded-xl text-base sm:text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600"
               />
             </div>
 
@@ -841,14 +866,14 @@ export function IncubatorView({
               <button
                 type="button"
                 onClick={() => setEditingBatch(null)}
-                className="min-h-[46px] sm:min-h-[42px] px-4 py-2 text-sm font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-xl sm:rounded-lg transition-colors"
+                className="min-h-[46px] sm:min-h-[42px] px-4 py-2 text-sm font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-xl transition-colors"
               >
                 {t('cancel')}
               </button>
               <button
                 type="submit"
                 disabled={submitting}
-                className="min-h-[46px] sm:min-h-[42px] px-5 py-2 text-sm font-medium text-white bg-emerald-700 hover:bg-emerald-800 disabled:opacity-50 rounded-xl sm:rounded-lg transition-colors"
+                className="min-h-[46px] sm:min-h-[42px] px-5 py-2 text-sm font-semibold text-white bg-emerald-700 hover:bg-emerald-800 disabled:opacity-50 rounded-xl transition-colors"
               >
                 {submitting ? t('saving') : t('save')}
               </button>
@@ -874,7 +899,7 @@ export function IncubatorView({
               <button
                 type="button"
                 onClick={() => setConfirmDeleteBatch(null)}
-                className="min-h-[46px] sm:min-h-[42px] px-4 py-2 text-sm font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-xl sm:rounded-lg"
+                className="min-h-[46px] sm:min-h-[42px] px-4 py-2 text-sm font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-xl"
               >
                 {t('cancel')}
               </button>
@@ -885,7 +910,7 @@ export function IncubatorView({
                   setConfirmDeleteBatch(null);
                   await onDeleteBatch(id);
                 }}
-                className="min-h-[46px] sm:min-h-[42px] px-4 py-2 text-sm font-medium text-white bg-red-600 hover:bg-red-700 rounded-xl sm:rounded-lg"
+                className="min-h-[46px] sm:min-h-[42px] px-4 py-2 text-sm font-medium text-white bg-red-600 hover:bg-red-700 rounded-xl"
               >
                 {t('delete')}
               </button>

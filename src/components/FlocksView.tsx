@@ -538,31 +538,63 @@ export function FlocksView({
                 {(() => {
                   const fPhotos = photosByFlock.get(flock.id) ?? [];
                   if (fPhotos.length === 0) return null;
+                  const dayMap = new Map<
+                    string,
+                    { date: string; ageDays: number; cover: FlockPhoto; count: number }
+                  >();
+                  for (const ph of fPhotos) {
+                    const existing = dayMap.get(ph.takenDate);
+                    if (existing) {
+                      existing.count += 1;
+                    } else {
+                      dayMap.set(ph.takenDate, {
+                        date: ph.takenDate,
+                        ageDays: ph.ageDays,
+                        cover: ph,
+                        count: 1,
+                      });
+                    }
+                  }
+                  const dayGroups = Array.from(dayMap.values());
                   return (
                     <button
                       type="button"
                       onClick={() => setGalleryFlockId(flock.id)}
-                      className="flex items-center gap-2 pt-1 text-left group"
+                      className="flex items-center gap-2.5 pt-1 text-left group"
                     >
-                      <div className="flex items-center gap-1.5">
-                        {fPhotos.slice(0, 3).map((ph) => (
-                          <div
-                            key={ph.id}
-                            className="relative w-12 h-10 rounded-md overflow-hidden border border-slate-200 bg-slate-100 shrink-0"
-                          >
-                            <img
-                              src={ph.photoData}
-                              alt={ph.caption || flock.name}
-                              className="w-full h-full object-cover"
-                            />
-                            <span className="absolute bottom-0 inset-x-0 bg-slate-900/70 text-white text-[9px] font-mono text-center leading-tight">
-                              {ph.ageDays}d
-                            </span>
+                      <div className="flex items-center gap-2">
+                        {dayGroups.slice(0, 3).map((grp) => (
+                          <div key={grp.date} className="relative w-12 h-10 shrink-0">
+                            {grp.count > 1 && (
+                              <div
+                                aria-hidden="true"
+                                className="absolute -top-0.5 -right-0.5 w-full h-full rounded-md bg-emerald-100 border border-emerald-200"
+                              />
+                            )}
+                            <div className="relative w-12 h-10 rounded-md overflow-hidden border border-slate-200 bg-slate-100">
+                              <img
+                                src={grp.cover.photoData}
+                                alt={grp.cover.caption || flock.name}
+                                className="w-full h-full object-cover"
+                              />
+                              {grp.count > 1 && (
+                                <span className="absolute top-0.5 right-0.5 px-1 rounded bg-emerald-900/90 text-white text-[9px] font-mono font-bold leading-tight tabular-nums">
+                                  ×{grp.count}
+                                </span>
+                              )}
+                              <span className="absolute bottom-0 inset-x-0 bg-slate-900/75 text-white text-[9px] font-mono text-center leading-tight tabular-nums">
+                                {grp.ageDays}d
+                              </span>
+                            </div>
                           </div>
                         ))}
                       </div>
                       <span className="text-xs font-medium text-emerald-700 group-hover:underline">
-                        {lang === 'bn'
+                        {dayGroups.length < fPhotos.length
+                          ? lang === 'bn'
+                            ? `${fPhotos.length}টি ছবি · ${dayGroups.length} দিন`
+                            : `${fPhotos.length} photos · ${dayGroups.length}d`
+                          : lang === 'bn'
                           ? `${fPhotos.length}টি ছবি দেখুন`
                           : `View ${fPhotos.length} photo${fPhotos.length > 1 ? 's' : ''}`}
                       </span>

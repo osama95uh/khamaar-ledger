@@ -4,6 +4,7 @@ import {
   Banknote,
   Bird,
   Egg,
+  Plus,
   Receipt,
   Scale,
   Thermometer,
@@ -17,6 +18,11 @@ import {
   todayISO,
 } from '../lib/farmCalculations.ts';
 import type { FarmStateSnapshot } from '../types/farm.ts';
+import {
+  HairlineEmptyStateSketch,
+  HairlineIncubatorBlueprint,
+  useHairlinePointer,
+} from './HairlineArtwork.tsx';
 import { LiveWeatherCard } from './LiveWeatherCard.tsx';
 
 export type ActiveTab =
@@ -43,6 +49,7 @@ export function OverviewView({
   onQuickAction,
 }: OverviewViewProps) {
   const today = todayISO();
+  const { offset, onPointerMove, onPointerLeave } = useHairlinePointer();
 
   const activeFlocks = data.flocks.filter((f) => f.status === 'active');
   const totalBirds = activeFlocks.reduce((s, f) => s + f.femaleCount + f.maleCount, 0);
@@ -81,25 +88,83 @@ export function OverviewView({
 
   return (
     <div className="space-y-4 sm:space-y-6">
-      {/* Top 4-column KPI strip */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-4">
+      {/* Hallmark Dark Forest-Slate Incubator Command Banner + Cursor-Reactive Hairline Blueprint */}
+      <section
+        onPointerMove={onPointerMove}
+        onPointerLeave={onPointerLeave}
+        aria-label={t('incubatorStatusTitle')}
+        className="relative overflow-hidden bg-[#0D1F18] hairline-grid-bg text-white rounded-2xl p-4 sm:p-6"
+      >
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 sm:gap-6">
+          <div className="flex items-center gap-3.5 sm:gap-5 min-w-0">
+            <HairlineIncubatorBlueprint
+              occupancyPct={occupancyPct}
+              offset={offset}
+              className="w-20 h-20 sm:w-28 sm:h-28 shrink-0"
+            />
+            <div className="min-w-0 space-y-1">
+              <div className="text-[11px] sm:text-xs font-medium uppercase tracking-wider text-emerald-300/80">
+                {t('incubatorStatusTitle')}
+              </div>
+              <div className="flex items-baseline gap-2 font-mono tabular-nums">
+                <span className="text-2xl sm:text-4xl font-semibold tracking-tight text-white">
+                  {data.activeEggsInIncubator}
+                </span>
+                <span className="text-xs sm:text-base text-emerald-100/60">
+                  / {data.incubatorCapacity} {t('eggsUnit')}
+                </span>
+                <span className="ml-1 text-xs sm:text-sm font-semibold text-emerald-300">
+                  ({occupancyPct}%)
+                </span>
+              </div>
+              <div className="text-xs sm:text-sm text-emerald-100/75 font-mono tabular-nums">
+                {t('kpiIncubatorFree')}: {data.remainingIncubatorSlots} ·{' '}
+                {incubatingBatches.length}{' '}
+                {lang === 'bn' ? 'টি চলমান ব্যাচ' : 'active batches'}
+              </div>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-2 sm:flex sm:items-center gap-2.5 shrink-0">
+            <button
+              type="button"
+              onClick={() => onQuickAction('batch')}
+              className="min-h-[44px] px-4 py-2 text-xs sm:text-sm font-semibold text-slate-950 bg-emerald-400 hover:bg-emerald-300 active:scale-[0.98] rounded-xl transition-all inline-flex items-center justify-center gap-1.5 whitespace-nowrap"
+            >
+              <Plus className="w-4 h-4 shrink-0" />
+              <span>{t('quickSetEggs')}</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => onNavigate('incubator')}
+              className="min-h-[44px] px-4 py-2 text-xs sm:text-sm font-medium text-emerald-100 bg-white/10 hover:bg-white/15 active:scale-[0.98] rounded-xl transition-all inline-flex items-center justify-center gap-1.5 whitespace-nowrap"
+            >
+              <span>{t('navIncubator')}</span>
+              <ArrowRight className="w-4 h-4 shrink-0" />
+            </button>
+          </div>
+        </div>
+      </section>
+
+      {/* Astryx Hairline-Divided 4-Column KPI Matrix (Eliminates 4 cloned boxes) */}
+      <div className="bg-white border border-slate-200/85 rounded-2xl overflow-hidden grid grid-cols-2 lg:grid-cols-4">
         <button
           type="button"
           onClick={() => onNavigate('incubator')}
-          className="text-left bg-white border border-slate-200 rounded-2xl sm:rounded-xl p-3.5 sm:p-5 hover:border-emerald-300 active:scale-[0.98] transition-all flex flex-col justify-between"
+          className="text-left p-3.5 sm:p-5 border-b border-r lg:border-b-0 border-slate-100 hover:bg-slate-50/75 active:bg-slate-100/70 transition-colors flex flex-col justify-between"
         >
           <div className="flex items-start justify-between gap-2">
             <span className="text-[11px] sm:text-xs font-medium text-slate-500 leading-snug">
               {t('kpiIncubatorLoad')}
             </span>
-            <Thermometer className="sm:hidden w-4 h-4 text-emerald-700 shrink-0 mt-0.5" />
+            <Thermometer className="w-4 h-4 text-emerald-700 shrink-0 mt-0.5" />
           </div>
           <div>
-            <div className="mt-1.5 sm:mt-2 flex items-baseline gap-1 font-mono tabular-nums">
-              <span className="text-xl sm:text-3xl font-semibold text-slate-900">
+            <div className="mt-2 flex items-baseline gap-1 font-mono tabular-nums">
+              <span className="text-xl sm:text-3xl font-semibold tracking-tight text-slate-900">
                 {data.activeEggsInIncubator}
               </span>
-              <span className="text-xs sm:text-sm text-slate-500">/ {data.incubatorCapacity}</span>
+              <span className="text-xs sm:text-sm text-slate-400">/ {data.incubatorCapacity}</span>
             </div>
             <div className="mt-1 text-[11px] sm:text-xs text-slate-600 font-mono tabular-nums leading-snug">
               {t('kpiIncubatorFree')}: {data.remainingIncubatorSlots}
@@ -110,16 +175,16 @@ export function OverviewView({
         <button
           type="button"
           onClick={() => onNavigate('flocks')}
-          className="text-left bg-white border border-slate-200 rounded-2xl sm:rounded-xl p-3.5 sm:p-5 hover:border-emerald-300 active:scale-[0.98] transition-all flex flex-col justify-between"
+          className="text-left p-3.5 sm:p-5 border-b lg:border-b-0 lg:border-r border-slate-100 hover:bg-slate-50/75 active:bg-slate-100/70 transition-colors flex flex-col justify-between"
         >
           <div className="flex items-start justify-between gap-2">
             <span className="text-[11px] sm:text-xs font-medium text-slate-500 leading-snug">
               {t('kpiActiveBirds')}
             </span>
-            <Bird className="sm:hidden w-4 h-4 text-emerald-700 shrink-0 mt-0.5" />
+            <Bird className="w-4 h-4 text-emerald-700 shrink-0 mt-0.5" />
           </div>
           <div>
-            <div className="mt-1.5 sm:mt-2 font-mono tabular-nums text-xl sm:text-3xl font-semibold text-slate-900">
+            <div className="mt-2 font-mono tabular-nums text-xl sm:text-3xl font-semibold tracking-tight text-slate-900">
               {totalBirds}
             </div>
             <div className="mt-1 text-[11px] sm:text-xs text-slate-600 font-mono tabular-nums leading-snug">
@@ -132,16 +197,16 @@ export function OverviewView({
         <button
           type="button"
           onClick={() => onNavigate('flocks')}
-          className="text-left bg-white border border-slate-200 rounded-2xl sm:rounded-xl p-3.5 sm:p-5 hover:border-emerald-300 active:scale-[0.98] transition-all flex flex-col justify-between"
+          className="text-left p-3.5 sm:p-5 border-r border-slate-100 hover:bg-slate-50/75 active:bg-slate-100/70 transition-colors flex flex-col justify-between"
         >
           <div className="flex items-start justify-between gap-2">
             <span className="text-[11px] sm:text-xs font-medium text-slate-500 leading-snug">
               {t('kpiTodayEggs')}
             </span>
-            <Egg className="sm:hidden w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
+            <Egg className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
           </div>
           <div>
-            <div className="mt-1.5 sm:mt-2 font-mono tabular-nums text-xl sm:text-3xl font-semibold text-slate-900">
+            <div className="mt-2 font-mono tabular-nums text-xl sm:text-3xl font-semibold tracking-tight text-slate-900">
               {todayTotalEggs}
             </div>
             <div className="mt-1 text-[11px] sm:text-xs text-emerald-700 font-mono tabular-nums leading-snug">
@@ -153,17 +218,17 @@ export function OverviewView({
         <button
           type="button"
           onClick={() => onNavigate(totalDues > 0 ? 'sales' : 'accounts')}
-          className="text-left bg-white border border-slate-200 rounded-2xl sm:rounded-xl p-3.5 sm:p-5 hover:border-emerald-300 active:scale-[0.98] transition-all flex flex-col justify-between"
+          className="text-left p-3.5 sm:p-5 hover:bg-slate-50/75 active:bg-slate-100/70 transition-colors flex flex-col justify-between"
         >
           <div className="flex items-start justify-between gap-2">
             <span className="text-[11px] sm:text-xs font-medium text-slate-500 leading-snug">
               {t('kpiNetProfit')}
             </span>
-            <Banknote className="sm:hidden w-4 h-4 text-emerald-700 shrink-0 mt-0.5" />
+            <Banknote className="w-4 h-4 text-emerald-700 shrink-0 mt-0.5" />
           </div>
           <div>
             <div
-              className={`mt-1.5 sm:mt-2 font-mono tabular-nums text-xl sm:text-3xl font-semibold ${
+              className={`mt-2 font-mono tabular-nums text-xl sm:text-3xl font-semibold tracking-tight ${
                 netProfit >= 0 ? 'text-emerald-700' : 'text-red-600'
               }`}
             >
@@ -180,24 +245,26 @@ export function OverviewView({
         </button>
       </div>
 
-      {/* Quick Actions row - easy 1-tap farm operations */}
-      <div className="bg-white border border-slate-200 rounded-2xl sm:rounded-xl p-3.5 sm:p-5">
+      {/* Hallmark Recessed Sage-Tonal Quick Actions Dock */}
+      <div className="bg-[#EAF0EC] rounded-2xl p-3.5 sm:p-5">
         <div className="flex items-center justify-between gap-3 mb-2.5 sm:mb-3">
-          <h2 className="text-sm font-semibold text-slate-900">{t('quickActionsTitle')}</h2>
+          <h2 className="text-xs sm:text-sm font-semibold text-emerald-950">
+            {t('quickActionsTitle')}
+          </h2>
         </div>
         <div className="grid grid-cols-3 lg:grid-cols-6 gap-2 sm:gap-2.5">
           <button
             type="button"
             onClick={() => onQuickAction('batch')}
-            className="min-h-[74px] sm:min-h-[44px] p-2 sm:px-3 sm:py-2.5 text-[11px] sm:text-sm font-medium text-white bg-emerald-700 hover:bg-emerald-800 active:scale-[0.97] rounded-xl sm:rounded-lg transition-all flex flex-col sm:flex-row items-center justify-center gap-1.5 text-center leading-tight sm:whitespace-nowrap"
+            className="min-h-[72px] sm:min-h-[44px] p-2 sm:px-3 sm:py-2.5 text-[11px] sm:text-xs font-semibold text-white bg-[#0D1F18] hover:bg-emerald-950 active:scale-[0.97] rounded-xl transition-all flex flex-col sm:flex-row items-center justify-center gap-1.5 text-center leading-tight sm:whitespace-nowrap"
           >
-            <Thermometer className="w-5 h-5 sm:w-4 sm:h-4 shrink-0" />
+            <Thermometer className="w-5 h-5 sm:w-4 sm:h-4 text-emerald-400 shrink-0" />
             <span>{t('quickSetEggs')}</span>
           </button>
           <button
             type="button"
             onClick={() => onQuickAction('flock')}
-            className="min-h-[74px] sm:min-h-[44px] p-2 sm:px-3 sm:py-2.5 text-[11px] sm:text-sm font-medium text-slate-800 bg-slate-50 hover:bg-slate-100 active:scale-[0.97] border border-slate-200 rounded-xl sm:rounded-lg transition-all flex flex-col sm:flex-row items-center justify-center gap-1.5 text-center leading-tight sm:whitespace-nowrap"
+            className="min-h-[72px] sm:min-h-[44px] p-2 sm:px-3 sm:py-2.5 text-[11px] sm:text-xs font-semibold text-slate-800 bg-white hover:bg-white/90 shadow-2xs active:scale-[0.97] rounded-xl transition-all flex flex-col sm:flex-row items-center justify-center gap-1.5 text-center leading-tight sm:whitespace-nowrap"
           >
             <Bird className="w-5 h-5 sm:w-4 sm:h-4 shrink-0 text-emerald-700" />
             <span>{t('quickAddFlock')}</span>
@@ -205,7 +272,7 @@ export function OverviewView({
           <button
             type="button"
             onClick={() => onQuickAction('eggs')}
-            className="min-h-[74px] sm:min-h-[44px] p-2 sm:px-3 sm:py-2.5 text-[11px] sm:text-sm font-medium text-slate-800 bg-slate-50 hover:bg-slate-100 active:scale-[0.97] border border-slate-200 rounded-xl sm:rounded-lg transition-all flex flex-col sm:flex-row items-center justify-center gap-1.5 text-center leading-tight sm:whitespace-nowrap"
+            className="min-h-[72px] sm:min-h-[44px] p-2 sm:px-3 sm:py-2.5 text-[11px] sm:text-xs font-semibold text-slate-800 bg-white hover:bg-white/90 shadow-2xs active:scale-[0.97] rounded-xl transition-all flex flex-col sm:flex-row items-center justify-center gap-1.5 text-center leading-tight sm:whitespace-nowrap"
           >
             <Egg className="w-5 h-5 sm:w-4 sm:h-4 shrink-0 text-amber-600" />
             <span>{t('quickLogEggs')}</span>
@@ -213,7 +280,7 @@ export function OverviewView({
           <button
             type="button"
             onClick={() => onQuickAction('sale')}
-            className="min-h-[74px] sm:min-h-[44px] p-2 sm:px-3 sm:py-2.5 text-[11px] sm:text-sm font-medium text-slate-800 bg-slate-50 hover:bg-slate-100 active:scale-[0.97] border border-slate-200 rounded-xl sm:rounded-lg transition-all flex flex-col sm:flex-row items-center justify-center gap-1.5 text-center leading-tight sm:whitespace-nowrap"
+            className="min-h-[72px] sm:min-h-[44px] p-2 sm:px-3 sm:py-2.5 text-[11px] sm:text-xs font-semibold text-slate-800 bg-white hover:bg-white/90 shadow-2xs active:scale-[0.97] rounded-xl transition-all flex flex-col sm:flex-row items-center justify-center gap-1.5 text-center leading-tight sm:whitespace-nowrap"
           >
             <Banknote className="w-5 h-5 sm:w-4 sm:h-4 shrink-0 text-emerald-700" />
             <span>{t('quickSellChicks')}</span>
@@ -221,7 +288,7 @@ export function OverviewView({
           <button
             type="button"
             onClick={() => onQuickAction('expense')}
-            className="min-h-[74px] sm:min-h-[44px] p-2 sm:px-3 sm:py-2.5 text-[11px] sm:text-sm font-medium text-slate-800 bg-slate-50 hover:bg-slate-100 active:scale-[0.97] border border-slate-200 rounded-xl sm:rounded-lg transition-all flex flex-col sm:flex-row items-center justify-center gap-1.5 text-center leading-tight sm:whitespace-nowrap"
+            className="min-h-[72px] sm:min-h-[44px] p-2 sm:px-3 sm:py-2.5 text-[11px] sm:text-xs font-semibold text-slate-800 bg-white hover:bg-white/90 shadow-2xs active:scale-[0.97] rounded-xl transition-all flex flex-col sm:flex-row items-center justify-center gap-1.5 text-center leading-tight sm:whitespace-nowrap"
           >
             <Receipt className="w-5 h-5 sm:w-4 sm:h-4 shrink-0 text-slate-600" />
             <span>{t('quickAddExpense')}</span>
@@ -229,7 +296,7 @@ export function OverviewView({
           <button
             type="button"
             onClick={() => onQuickAction('feedmix')}
-            className="min-h-[74px] sm:min-h-[44px] p-2 sm:px-3 sm:py-2.5 text-[11px] sm:text-sm font-medium text-emerald-800 bg-emerald-50 hover:bg-emerald-100 active:scale-[0.97] border border-emerald-200 rounded-xl sm:rounded-lg transition-all flex flex-col sm:flex-row items-center justify-center gap-1.5 text-center leading-tight sm:whitespace-nowrap"
+            className="min-h-[72px] sm:min-h-[44px] p-2 sm:px-3 sm:py-2.5 text-[11px] sm:text-xs font-semibold text-emerald-950 bg-white hover:bg-white/90 shadow-2xs active:scale-[0.97] rounded-xl transition-all flex flex-col sm:flex-row items-center justify-center gap-1.5 text-center leading-tight sm:whitespace-nowrap"
           >
             <Scale className="w-5 h-5 sm:w-4 sm:h-4 shrink-0 text-emerald-700" />
             <span>{lang === 'bn' ? 'খাবার তৈরি' : 'Feed Mix'}</span>
@@ -240,17 +307,19 @@ export function OverviewView({
       {/* Live Farm Weather & Shed Thermal Alert */}
       <LiveWeatherCard lang={lang} t={t} farmContext={farmWeatherContext} />
 
-      {/* Main 2-column grid: 188-Egg Incubator Progress + Revenue vs Expense */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-6">
+      {/* Main 2-column grid: Active Incubator Milestones + Financial Summary */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-6 items-stretch">
         {/* Incubator Status & Alerts */}
-        <div className="lg:col-span-7 bg-white border border-slate-200 rounded-2xl sm:rounded-xl p-4 sm:p-5 flex flex-col justify-between gap-5">
+        <div className="lg:col-span-7 bg-white border border-slate-200/85 rounded-2xl p-4 sm:p-6 flex flex-col justify-between gap-5">
           <div>
             <div className="flex items-center justify-between gap-3">
-              <h2 className="text-base font-semibold text-slate-900">{t('incubatorStatusTitle')}</h2>
+              <h2 className="text-base font-semibold tracking-tight text-slate-900">
+                {t('upcomingMilestones')}
+              </h2>
               <button
                 type="button"
                 onClick={() => onNavigate('incubator')}
-                className="min-h-[36px] px-2 -mr-2 text-xs font-medium text-emerald-700 hover:text-emerald-800 inline-flex items-center gap-1 whitespace-nowrap shrink-0"
+                className="min-h-[36px] px-2 -mr-2 text-xs font-semibold text-emerald-700 hover:text-emerald-800 inline-flex items-center gap-1 whitespace-nowrap shrink-0"
               >
                 <span>{t('navIncubator')}</span>
                 <ArrowRight className="w-3.5 h-3.5" />
@@ -264,9 +333,9 @@ export function OverviewView({
                 </span>
                 <span>{occupancyPct}%</span>
               </div>
-              <div className="w-full h-3 bg-slate-100 rounded-full overflow-hidden border border-slate-200">
+              <div className="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden">
                 <div
-                  className={`h-full transition-all duration-300 ${
+                  className={`h-full transition-all duration-300 rounded-full ${
                     occupancyPct >= 95 ? 'bg-amber-600' : 'bg-emerald-600'
                   }`}
                   style={{ width: `${occupancyPct}%` }}
@@ -275,11 +344,11 @@ export function OverviewView({
             </div>
 
             <div className="mt-5 pt-4 border-t border-slate-100">
-              <h3 className="text-xs font-semibold text-slate-500 mb-3">
-                {t('upcomingMilestones')}
-              </h3>
               {incubatingBatches.length === 0 ? (
-                <p className="text-sm text-slate-500">{t('noMilestones')}</p>
+                <div className="py-4 text-center space-y-2">
+                  <HairlineEmptyStateSketch variant="incubator" className="w-20 h-16" />
+                  <p className="text-sm text-slate-500">{t('noMilestones')}</p>
+                </div>
               ) : (
                 <div className="divide-y divide-slate-100">
                   {incubatingBatches.map((batch) => {
@@ -294,11 +363,11 @@ export function OverviewView({
                         : 'Chicken';
 
                     return (
-                      <div key={batch.id} className="py-3 first:pt-0 last:pb-0 space-y-2">
+                      <div key={batch.id} className="py-3.5 first:pt-0 last:pb-0 space-y-2">
                         <div className="flex flex-wrap items-center justify-between gap-2">
                           <div className="flex items-center gap-2 text-sm">
                             <span className="font-semibold text-slate-900">{batch.batchCode}</span>
-                            <span className="text-slate-400" aria-hidden="true">
+                            <span className="text-slate-300" aria-hidden="true">
                               ·
                             </span>
                             <span className="text-slate-600">
@@ -346,22 +415,24 @@ export function OverviewView({
         </div>
 
         {/* Financial Summary & Monthly Bar Chart */}
-        <div className="lg:col-span-5 bg-white border border-slate-200 rounded-2xl sm:rounded-xl p-4 sm:p-5 flex flex-col justify-between gap-5">
+        <div className="lg:col-span-5 bg-white border border-slate-200/85 rounded-2xl p-4 sm:p-6 flex flex-col justify-between gap-5">
           <div>
             <div className="flex items-center justify-between gap-3">
-              <h2 className="text-base font-semibold text-slate-900">{t('profitOverviewTitle')}</h2>
+              <h2 className="text-base font-semibold tracking-tight text-slate-900">
+                {t('profitOverviewTitle')}
+              </h2>
               <button
                 type="button"
                 onClick={() => onNavigate('accounts')}
-                className="min-h-[36px] px-2 -mr-2 text-xs font-medium text-emerald-700 hover:text-emerald-800 inline-flex items-center gap-1 whitespace-nowrap shrink-0"
+                className="min-h-[36px] px-2 -mr-2 text-xs font-semibold text-emerald-700 hover:text-emerald-800 inline-flex items-center gap-1 whitespace-nowrap shrink-0"
               >
                 <span>{t('navAccounts')}</span>
                 <ArrowRight className="w-3.5 h-3.5" />
               </button>
             </div>
 
-            <div className="mt-4 grid grid-cols-2 gap-4 pb-4 border-b border-slate-100">
-              <div>
+            <div className="mt-4 grid grid-cols-2 divide-x divide-slate-100 pb-4 border-b border-slate-100">
+              <div className="pr-3">
                 <div className="text-xs text-slate-500">{t('totalRevenue')}</div>
                 <div className="mt-1 font-mono tabular-nums text-lg font-semibold text-slate-900">
                   {formatTaka(totalSales)}
@@ -370,7 +441,7 @@ export function OverviewView({
                   {t('cashCollected')}: {formatTaka(totalCollected)}
                 </div>
               </div>
-              <div>
+              <div className="pl-3.5">
                 <div className="text-xs text-slate-500">{t('totalExpense')}</div>
                 <div className="mt-1 font-mono tabular-nums text-lg font-semibold text-slate-900">
                   {formatTaka(totalExpenses)}
@@ -384,7 +455,10 @@ export function OverviewView({
             {/* Clean Monthly Bars */}
             <div className="mt-4 space-y-3">
               {monthlyPnL.length === 0 ? (
-                <p className="text-sm text-slate-500 py-4">{t('noDataYet')}</p>
+                <div className="py-4 text-center space-y-2">
+                  <HairlineEmptyStateSketch variant="ledger" className="w-20 h-16" />
+                  <p className="text-sm text-slate-500">{t('noDataYet')}</p>
+                </div>
               ) : (
                 monthlyPnL.map((row) => {
                   const revW = Math.round((row.revenue / maxBarValue) * 100);
@@ -393,7 +467,7 @@ export function OverviewView({
                     <div key={row.month} className="space-y-1">
                       <div className="flex items-center justify-between text-xs font-mono tabular-nums">
                         <span className="font-medium text-slate-700">{row.month}</span>
-                        <span className={row.net >= 0 ? 'text-emerald-700' : 'text-red-600'}>
+                        <span className={row.net >= 0 ? 'text-emerald-700 font-semibold' : 'text-red-600 font-semibold'}>
                           {row.net >= 0 ? '+' : ''}
                           {formatTaka(row.net)}
                         </span>
@@ -419,11 +493,11 @@ export function OverviewView({
               {monthlyPnL.length > 0 && (
                 <div className="flex items-center gap-4 pt-2 text-xs text-slate-500">
                   <span className="inline-flex items-center gap-1.5">
-                    <span className="w-2.5 h-2.5 rounded-sm bg-emerald-600 inline-block" />
+                    <span className="w-2.5 h-2.5 rounded-xs bg-emerald-600 inline-block" />
                     {t('incomeLabel')}
                   </span>
                   <span className="inline-flex items-center gap-1.5">
-                    <span className="w-2.5 h-2.5 rounded-sm bg-slate-400 inline-block" />
+                    <span className="w-2.5 h-2.5 rounded-xs bg-slate-400 inline-block" />
                     {t('expenseLabel')}
                   </span>
                 </div>
