@@ -1,264 +1,292 @@
-import { useCallback, useState } from 'react';
+import React, { useCallback, useState } from 'react';
 
 export interface HairlineOffset {
   x: number;
   y: number;
-  active: boolean;
 }
 
 export function useHairlinePointer() {
-  const [offset, setOffset] = useState<HairlineOffset>({ x: 0, y: 0, active: false });
+  const [offset, setOffset] = useState<HairlineOffset>({ x: 0, y: 0 });
 
   const onPointerMove = useCallback((e: React.PointerEvent<HTMLElement>) => {
     if (e.pointerType === 'touch') return;
     const rect = e.currentTarget.getBoundingClientRect();
     if (rect.width <= 0 || rect.height <= 0) return;
-    const nx = ((e.clientX - rect.left) / rect.width) * 2 - 1;
-    const ny = ((e.clientY - rect.top) / rect.height) * 2 - 1;
+    const nx = ((e.clientX - rect.left) / rect.width - 0.5) * 2;
+    const ny = ((e.clientY - rect.top) / rect.height - 0.5) * 2;
     setOffset({
       x: Math.max(-1, Math.min(1, nx)),
       y: Math.max(-1, Math.min(1, ny)),
-      active: true,
     });
   }, []);
 
   const onPointerLeave = useCallback(() => {
-    setOffset({ x: 0, y: 0, active: false });
+    setOffset({ x: 0, y: 0 });
   }, []);
 
   return { offset, onPointerMove, onPointerLeave };
 }
 
-interface HairlineIncubatorBlueprintProps {
-  occupancyPct: number;
-  offset: HairlineOffset;
-  className?: string;
-}
-
 export function HairlineIncubatorBlueprint({
   occupancyPct,
   offset,
-  className = '',
-}: HairlineIncubatorBlueprintProps) {
+  className = 'w-24 h-24',
+}: {
+  occupancyPct: number;
+  offset: HairlineOffset;
+  className?: string;
+}) {
   const clamped = Math.max(0, Math.min(100, occupancyPct));
-  const r = 46;
-  const circ = 2 * Math.PI * r;
-  const dashOffset = circ - (clamped / 100) * circ;
-
-  const shiftOuter = `translate3d(${(offset.x * 4).toFixed(2)}px, ${(offset.y * 4).toFixed(2)}px, 0)`;
-  const shiftEgg = `translate3d(${(offset.x * 7).toFixed(2)}px, ${(offset.y * 7).toFixed(2)}px, 0)`;
-  const shiftCross = `translate3d(${(-offset.x * 3).toFixed(2)}px, ${(-offset.y * 3).toFixed(2)}px, 0)`;
+  const dx = (offset.x * 4).toFixed(2);
+  const dy = (offset.y * 4).toFixed(2);
+  const dxDeep = (offset.x * 7).toFixed(2);
+  const dyDeep = (offset.y * 7).toFixed(2);
 
   return (
     <svg
-      viewBox="0 0 140 140"
+      viewBox="0 0 112 112"
       fill="none"
       aria-hidden="true"
-      className={`select-none ${className}`}
+      className={className}
     >
-      {/* Calibrated crosshairs */}
+      {/* Outer technical registration frame */}
       <g
-        style={{ transform: shiftCross }}
         className="hairline-motion transition-transform duration-300 ease-out"
+        style={{ transform: `translate3d(${dx}px, ${dy}px, 0)` }}
       >
-        <line x1="70" y1="6" x2="70" y2="20" stroke="#34D399" strokeOpacity="0.4" strokeWidth="1" />
-        <line x1="70" y1="120" x2="70" y2="134" stroke="#34D399" strokeOpacity="0.4" strokeWidth="1" />
-        <line x1="6" y1="70" x2="20" y2="70" stroke="#34D399" strokeOpacity="0.4" strokeWidth="1" />
-        <line x1="120" y1="70" x2="134" y2="70" stroke="#34D399" strokeOpacity="0.4" strokeWidth="1" />
-        <circle cx="70" cy="70" r="60" stroke="#ECFDF5" strokeOpacity="0.14" strokeWidth="1" strokeDasharray="2 4" />
-      </g>
-
-      {/* Live capacity arc + base track */}
-      <g
-        style={{ transform: shiftOuter }}
-        className="hairline-motion transition-transform duration-300 ease-out"
-      >
-        <circle cx="70" cy="70" r={r} stroke="#ECFDF5" strokeOpacity="0.16" strokeWidth="1.25" />
-        <circle
-          cx="70"
-          cy="70"
-          r={r}
-          stroke={clamped >= 95 ? '#FBBF24' : '#34D399'}
-          strokeWidth="2.25"
-          strokeLinecap="round"
-          strokeDasharray={circ}
-          strokeDashoffset={dashOffset}
-          transform="rotate(-90 70 70)"
-          className="transition-all duration-500 ease-out"
-        />
-        {/* Cardinal tray ticks */}
-        <circle cx="70" cy="24" r="2" fill="#34D399" fillOpacity="0.85" />
-        <circle cx="116" cy="70" r="1.5" fill="#ECFDF5" fillOpacity="0.45" />
-        <circle cx="70" cy="116" r="1.5" fill="#ECFDF5" fillOpacity="0.45" />
-        <circle cx="24" cy="70" r="1.5" fill="#ECFDF5" fillOpacity="0.45" />
-      </g>
-
-      {/* Inner hairline egg silhouette & thermal wave */}
-      <g
-        style={{ transform: shiftEgg }}
-        className="hairline-motion transition-transform duration-200 ease-out"
-      >
-        <path
-          d="M70 40C59 40 50 56 50 72C50 85.5 58.8 96 70 96C81.2 96 90 85.5 90 72C90 56 81 40 70 40Z"
-          stroke="#ECFDF5"
-          strokeOpacity="0.85"
-          strokeWidth="1.2"
+        <rect
+          x="10"
+          y="10"
+          width="92"
+          height="92"
+          rx="14"
+          stroke="rgba(167, 243, 208, 0.25)"
+          strokeWidth="1"
         />
         <path
-          d="M54 71C60 67.5 65 74.5 70 71C75 67.5 80 74.5 86 71"
-          stroke="#34D399"
-          strokeOpacity="0.9"
-          strokeWidth="1.1"
-          strokeLinecap="round"
-        />
-        <path
-          d="M58 60.5C63.5 58.5 76.5 58.5 82 60.5"
-          stroke="#ECFDF5"
-          strokeOpacity="0.35"
+          d="M18 10V6M94 10V6M18 106v-4M94 106v-4M10 18H6M10 94H6M106 18h-4M106 94h-4"
+          stroke="rgba(167, 243, 208, 0.35)"
           strokeWidth="1"
           strokeLinecap="round"
         />
+        {/* Tray rails */}
+        <line
+          x1="20"
+          y1="38"
+          x2="92"
+          y2="38"
+          stroke="rgba(167, 243, 208, 0.22)"
+          strokeWidth="1"
+          strokeDasharray="2 3"
+        />
+        <line
+          x1="20"
+          y1="62"
+          x2="92"
+          y2="62"
+          stroke="rgba(167, 243, 208, 0.22)"
+          strokeWidth="1"
+          strokeDasharray="2 3"
+        />
+        <line
+          x1="20"
+          y1="86"
+          x2="92"
+          y2="86"
+          stroke="rgba(167, 243, 208, 0.28)"
+          strokeWidth="1"
+        />
+      </g>
+
+      {/* Cursor-reactive central egg contour + thermal calibration ring */}
+      <g
+        className="hairline-motion transition-transform duration-300 ease-out"
+        style={{ transform: `translate3d(${dxDeep}px, ${dyDeep}px, 0)` }}
+      >
+        <circle
+          cx="56"
+          cy="56"
+          r="31"
+          stroke="rgba(52, 211, 153, 0.22)"
+          strokeWidth="1"
+          strokeDasharray="3 3"
+        />
+        {/* Egg silhouette */}
+        <path
+          d="M56 26C44.5 26 36 43 36 59C36 72.5 44.5 82 56 82C67.5 82 76 72.5 76 59C76 43 67.5 26 56 26Z"
+          stroke="#6EE7B7"
+          strokeWidth="1.25"
+        />
+        {/* Subtle inner fill line corresponding to occupancy */}
+        <path
+          d="M41 64C46 62 51 66 56 64C61 62 66 66 71 64"
+          stroke={clamped >= 90 ? '#FBBF24' : '#34D399'}
+          strokeWidth="1"
+          strokeLinecap="round"
+        />
+        <circle cx="56" cy="48" r="2.25" stroke="#A7F3D0" strokeWidth="1" />
       </g>
     </svg>
   );
 }
 
-interface HairlineWeatherHorizonProps {
-  tone: 'warm' | 'cool' | 'rain' | 'optimal';
-  offset: HairlineOffset;
-  className?: string;
-}
-
 export function HairlineWeatherHorizon({
   tone,
   offset,
-  className = '',
-}: HairlineWeatherHorizonProps) {
+  className = 'w-36 h-12',
+}: {
+  tone: 'warm' | 'cool' | 'rain' | 'optimal';
+  offset: HairlineOffset;
+  className?: string;
+}) {
   const strokeMain =
     tone === 'warm'
       ? '#D97706'
       : tone === 'cool' || tone === 'rain'
       ? '#0284C7'
       : '#059669';
+  const strokeSoft =
+    tone === 'warm'
+      ? 'rgba(217, 119, 6, 0.28)'
+      : tone === 'cool' || tone === 'rain'
+      ? 'rgba(2, 132, 199, 0.28)'
+      : 'rgba(5, 150, 105, 0.28)';
 
-  const shiftBack = `translate3d(${(-offset.x * 5).toFixed(2)}px, ${(-offset.y * 3).toFixed(2)}px, 0)`;
-  const shiftFront = `translate3d(${(offset.x * 6).toFixed(2)}px, ${(offset.y * 4).toFixed(2)}px, 0)`;
+  const dx = (offset.x * 5).toFixed(2);
+  const dy = (offset.y * 3).toFixed(2);
+  const dxOrbit = (offset.x * 8).toFixed(2);
+  const dyOrbit = (offset.y * 5).toFixed(2);
 
   return (
     <svg
-      viewBox="0 0 220 72"
+      viewBox="0 0 144 48"
       fill="none"
       aria-hidden="true"
-      className={`pointer-events-none select-none ${className}`}
+      className={className}
     >
-      {/* Horizon coordinate grid */}
+      {/* Horizon & shed roofline curve */}
       <g
-        style={{ transform: shiftBack }}
         className="hairline-motion transition-transform duration-300 ease-out"
+        style={{ transform: `translate3d(${dx}px, ${dy}px, 0)` }}
       >
-        <line x1="8" y1="54" x2="212" y2="54" stroke="#94A3B8" strokeOpacity="0.25" strokeWidth="1" />
         <path
-          d="M12 44C42 26 76 58 112 36C148 14 182 48 210 30"
-          stroke={strokeMain}
-          strokeOpacity="0.28"
+          d="M4 38H140"
+          stroke={strokeSoft}
           strokeWidth="1"
-        />
-        <circle cx="176" cy="24" r="10" stroke={strokeMain} strokeOpacity="0.45" strokeWidth="1" />
-        <circle cx="176" cy="24" r="16" stroke={strokeMain} strokeOpacity="0.18" strokeWidth="1" strokeDasharray="2 3" />
-      </g>
-
-      {/* Primary atmospheric thermal curve */}
-      <g
-        style={{ transform: shiftFront }}
-        className="hairline-motion transition-transform duration-200 ease-out"
-      >
-        <path
-          d="M14 50C52 34 80 56 122 30C156 10 184 36 208 24"
-          stroke={strokeMain}
-          strokeOpacity="0.72"
-          strokeWidth="1.15"
           strokeLinecap="round"
         />
-        {tone === 'rain' ? (
-          <>
-            <line x1="162" y1="40" x2="158" y2="50" stroke={strokeMain} strokeOpacity="0.65" strokeWidth="1" strokeLinecap="round" />
-            <line x1="176" y1="42" x2="172" y2="52" stroke={strokeMain} strokeOpacity="0.65" strokeWidth="1" strokeLinecap="round" />
-            <line x1="190" y1="39" x2="186" y2="49" stroke={strokeMain} strokeOpacity="0.65" strokeWidth="1" strokeLinecap="round" />
-          </>
-        ) : (
-          <circle cx="122" cy="30" r="2.2" fill={strokeMain} fillOpacity="0.85" />
+        <path
+          d="M12 34C32 24 52 24 72 30C92 36 112 22 132 28"
+          stroke={strokeMain}
+          strokeWidth="1.15"
+          strokeLinecap="round"
+          strokeOpacity="0.6"
+        />
+        <path
+          d="M26 38V29L42 22L58 29V38"
+          stroke={strokeMain}
+          strokeWidth="1"
+          strokeOpacity="0.45"
+          strokeLinejoin="round"
+        />
+      </g>
+
+      {/* Atmospheric solar/thermal node */}
+      <g
+        className="hairline-motion transition-transform duration-300 ease-out"
+        style={{ transform: `translate3d(${dxOrbit}px, ${dyOrbit}px, 0)` }}
+      >
+        <circle cx="106" cy="16" r="8" stroke={strokeMain} strokeWidth="1" strokeOpacity="0.65" />
+        <circle cx="106" cy="16" r="13" stroke={strokeSoft} strokeWidth="1" strokeDasharray="2 3" />
+        {tone === 'rain' && (
+          <path
+            d="M99 30L96 36M106 30L103 36M113 30L110 36"
+            stroke={strokeMain}
+            strokeWidth="1"
+            strokeLinecap="round"
+            strokeOpacity="0.7"
+          />
         )}
       </g>
     </svg>
   );
 }
 
-interface HairlineEmptyStateSketchProps {
-  variant: 'incubator' | 'flock' | 'ledger' | 'feed';
-  className?: string;
-}
-
 export function HairlineEmptyStateSketch({
   variant,
-  className = '',
-}: HairlineEmptyStateSketchProps) {
+  className = 'w-20 h-16',
+}: {
+  variant: 'incubator' | 'flock' | 'ledger' | 'feed';
+  className?: string;
+}) {
   return (
     <svg
-      viewBox="0 0 96 72"
+      viewBox="0 0 88 68"
       fill="none"
       aria-hidden="true"
-      className={`mx-auto select-none text-slate-400 ${className}`}
+      className={`mx-auto ${className}`}
     >
-      <circle cx="48" cy="36" r="28" stroke="currentColor" strokeOpacity="0.22" strokeWidth="1" strokeDasharray="2 3" />
-      <line x1="12" y1="58" x2="84" y2="58" stroke="currentColor" strokeOpacity="0.2" strokeWidth="1" />
-
+      <rect
+        x="6"
+        y="6"
+        width="76"
+        height="56"
+        rx="12"
+        stroke="#CBD5E1"
+        strokeWidth="1"
+        strokeDasharray="3 3"
+      />
       {variant === 'incubator' && (
         <>
           <path
-            d="M48 16C39.5 16 33 28.5 33 40.5C33 49.8 39.6 56 48 56C56.4 56 63 49.8 63 40.5C63 28.5 56.5 16 48 16Z"
+            d="M44 17C37 17 32 27 32 36.5C32 44.5 37 50 44 50C51 50 56 44.5 56 36.5C56 27 51 17 44 17Z"
             stroke="#059669"
-            strokeOpacity="0.7"
-            strokeWidth="1.2"
+            strokeWidth="1.25"
           />
           <path
-            d="M37 40C41.5 37.5 44.5 42.5 48 40C51.5 37.5 54.5 42.5 59 40"
-            stroke="#059669"
-            strokeOpacity="0.7"
-            strokeWidth="1.1"
+            d="M35 39C39 37 42 41 46 39C49 37.5 52 39.5 54 38.5"
+            stroke="#64748B"
+            strokeWidth="1"
             strokeLinecap="round"
           />
         </>
       )}
-
       {variant === 'flock' && (
         <>
+          <circle cx="38" cy="27" r="7" stroke="#059669" strokeWidth="1.25" />
           <path
-            d="M30 44C30 33 38 26 48 26C56 26 62 30.5 64 38L71 40L64.5 44C62.5 51 56 55 48 55C37.5 55 30 50.5 30 44Z"
+            d="M27 49C28 40 33 36 44 36C54 36 59 41 60 49"
             stroke="#059669"
-            strokeOpacity="0.7"
-            strokeWidth="1.2"
-            strokeLinejoin="round"
+            strokeWidth="1.25"
+            strokeLinecap="round"
           />
-          <circle cx="58" cy="35" r="1.5" fill="#059669" fillOpacity="0.8" />
-          <path d="M40 42C44 40 49 41 53 45" stroke="currentColor" strokeOpacity="0.45" strokeWidth="1" strokeLinecap="round" />
+          <path d="M31 25L26 27L31 29" stroke="#64748B" strokeWidth="1" strokeLinejoin="round" />
         </>
       )}
-
-      {variant === 'feed' && (
-        <>
-          <line x1="26" y1="28" x2="70" y2="28" stroke="#059669" strokeOpacity="0.75" strokeWidth="1.2" strokeLinecap="round" />
-          <line x1="48" y1="18" x2="48" y2="54" stroke="currentColor" strokeOpacity="0.45" strokeWidth="1.1" strokeLinecap="round" />
-          <path d="M26 28L20 42H32L26 28Z" stroke="currentColor" strokeOpacity="0.55" strokeWidth="1" strokeLinejoin="round" />
-          <path d="M70 28L64 42H76L70 28Z" stroke="#059669" strokeOpacity="0.7" strokeWidth="1" strokeLinejoin="round" />
-        </>
-      )}
-
       {variant === 'ledger' && (
         <>
-          <rect x="28" y="18" width="40" height="36" rx="4" stroke="currentColor" strokeOpacity="0.45" strokeWidth="1.1" />
-          <line x1="35" y1="28" x2="61" y2="28" stroke="#059669" strokeOpacity="0.75" strokeWidth="1.15" strokeLinecap="round" />
-          <line x1="35" y1="36" x2="55" y2="36" stroke="currentColor" strokeOpacity="0.4" strokeWidth="1.1" strokeLinecap="round" />
-          <line x1="35" y1="44" x2="49" y2="44" stroke="currentColor" strokeOpacity="0.3" strokeWidth="1.1" strokeLinecap="round" />
+          <rect x="24" y="16" width="40" height="36" rx="4" stroke="#059669" strokeWidth="1.25" />
+          <path
+            d="M31 26H57M31 34H51M31 42H45"
+            stroke="#64748B"
+            strokeWidth="1.15"
+            strokeLinecap="round"
+          />
+        </>
+      )}
+      {variant === 'feed' && (
+        <>
+          <path d="M22 44H66" stroke="#64748B" strokeWidth="1.15" strokeLinecap="round" />
+          <path d="M44 20V44" stroke="#059669" strokeWidth="1.25" strokeLinecap="round" />
+          <path
+            d="M28 28L44 23L60 28"
+            stroke="#059669"
+            strokeWidth="1.25"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
+          <circle cx="28" cy="34" r="4" stroke="#64748B" strokeWidth="1" />
+          <circle cx="60" cy="34" r="4" stroke="#64748B" strokeWidth="1" />
         </>
       )}
     </svg>
