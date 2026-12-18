@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { ArrowUpRight, Camera, Egg, Plus, Receipt, Skull, Trash2, X } from 'lucide-react';
+import { ArrowUpRight, Camera, Egg, Layers, Plus, Receipt, Skull, Trash2, X } from 'lucide-react';
 import type { Lang, TranslationKey } from '../i18n/translations.ts';
 import {
   addDaysISO,
@@ -393,15 +393,15 @@ export function FlocksView({
           <button
             type="button"
             onClick={() => openEggModalForFlock()}
-            className="min-h-[44px] px-3 sm:px-4 py-2 text-xs sm:text-sm font-medium text-emerald-800 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 rounded-xl sm:rounded-lg transition-colors inline-flex items-center justify-center gap-1.5 sm:gap-2 leading-snug text-center"
+            className="min-h-[44px] px-3 sm:px-4 py-2 text-xs sm:text-sm font-medium text-emerald-900 bg-[#EAF0EC] hover:bg-emerald-100/80 rounded-xl transition-colors inline-flex items-center justify-center gap-1.5 sm:gap-2 leading-snug text-center"
           >
-            <Egg className="w-4 h-4 shrink-0" />
+            <Egg className="w-4 h-4 shrink-0 text-emerald-700" />
             <span>{t('logDailyEggsBtn')}</span>
           </button>
           <button
             type="button"
             onClick={() => onOpenAddFlockChange(true)}
-            className="min-h-[44px] px-3 sm:px-4 py-2 text-xs sm:text-sm font-medium text-white bg-emerald-700 hover:bg-emerald-800 rounded-xl sm:rounded-lg transition-colors inline-flex items-center justify-center gap-1.5 sm:gap-2 leading-snug text-center"
+            className="min-h-[44px] px-3 sm:px-4 py-2 text-xs sm:text-sm font-medium text-white bg-emerald-700 hover:bg-emerald-800 rounded-xl transition-colors inline-flex items-center justify-center gap-1.5 sm:gap-2 leading-snug text-center shadow-xs"
           >
             <Plus className="w-4 h-4 shrink-0" />
             <span>{t('addFlockBtn')}</span>
@@ -410,7 +410,7 @@ export function FlocksView({
       </div>
 
       {/* Filter Bar */}
-      <div className="flex sm:inline-flex items-center gap-1 p-1 bg-slate-100 rounded-xl sm:rounded-lg overflow-x-auto no-scrollbar">
+      <div className="flex sm:inline-flex items-center gap-1 p-1 bg-slate-200/70 rounded-xl overflow-x-auto no-scrollbar">
         {(
           [
             ['all', t('all')],
@@ -423,9 +423,9 @@ export function FlocksView({
             key={key}
             type="button"
             onClick={() => setFilter(key)}
-            className={`min-h-[40px] sm:min-h-[36px] px-3 py-1.5 text-xs font-medium rounded-lg sm:rounded-md transition-colors whitespace-nowrap shrink-0 ${
+            className={`min-h-[40px] sm:min-h-[34px] px-3.5 py-1.5 text-xs font-medium rounded-lg transition-colors whitespace-nowrap shrink-0 ${
               filter === key
-                ? 'bg-white text-slate-900 shadow-sm'
+                ? 'bg-white text-slate-900 shadow-xs'
                 : 'text-slate-600 hover:text-slate-900'
             }`}
           >
@@ -436,12 +436,12 @@ export function FlocksView({
 
       {/* Flock Cards Grid */}
       {filteredFlocks.length === 0 ? (
-        <div className="bg-white border border-slate-200 rounded-xl p-8 text-center space-y-3">
+        <div className="bg-white border border-slate-200/85 rounded-2xl p-8 text-center space-y-3">
           <p className="text-sm text-slate-600">{t('noDataYet')}</p>
           <button
             type="button"
             onClick={() => onOpenAddFlockChange(true)}
-            className="min-h-[42px] px-4 py-2 text-sm font-medium text-white bg-emerald-700 rounded-lg hover:bg-emerald-800 inline-flex items-center gap-2"
+            className="min-h-[44px] px-4 py-2 text-sm font-medium text-white bg-emerald-700 rounded-xl hover:bg-emerald-800 inline-flex items-center gap-2"
           >
             <Plus className="w-4 h-4" />
             {t('addFlockBtn')}
@@ -461,7 +461,7 @@ export function FlocksView({
             return (
               <div
                 key={flock.id}
-                className="bg-white border border-slate-200 rounded-2xl sm:rounded-xl p-4 sm:p-5 flex flex-col justify-between gap-4"
+                className="bg-white border border-slate-200/85 rounded-2xl p-4 sm:p-5 flex flex-col justify-between gap-4"
               >
                 <div className="flex items-start justify-between gap-3">
                   <div>
@@ -538,65 +538,72 @@ export function FlocksView({
                 {(() => {
                   const fPhotos = photosByFlock.get(flock.id) ?? [];
                   if (fPhotos.length === 0) return null;
-                  const dayMap = new Map<
+
+                  // Group photos by day so days with > 1 photo render stacked thumbnails
+                  const dayClusterMap = new Map<
                     string,
-                    { date: string; ageDays: number; cover: FlockPhoto; count: number }
+                    { takenDate: string; ageDays: number; cover: FlockPhoto; count: number }
                   >();
-                  for (const ph of fPhotos) {
-                    const existing = dayMap.get(ph.takenDate);
+                  const sortedPhotos = [...fPhotos].sort(
+                    (a, b) => b.takenDate.localeCompare(a.takenDate) || b.id - a.id
+                  );
+                  for (const ph of sortedPhotos) {
+                    const existing = dayClusterMap.get(ph.takenDate);
                     if (existing) {
                       existing.count += 1;
                     } else {
-                      dayMap.set(ph.takenDate, {
-                        date: ph.takenDate,
+                      dayClusterMap.set(ph.takenDate, {
+                        takenDate: ph.takenDate,
                         ageDays: ph.ageDays,
                         cover: ph,
                         count: 1,
                       });
                     }
                   }
-                  const dayGroups = Array.from(dayMap.values());
+                  const clusters = Array.from(dayClusterMap.values());
+
                   return (
                     <button
                       type="button"
                       onClick={() => setGalleryFlockId(flock.id)}
-                      className="flex items-center gap-2.5 pt-1 text-left group"
+                      className="flex items-center gap-3 pt-1 text-left group"
                     >
                       <div className="flex items-center gap-2">
-                        {dayGroups.slice(0, 3).map((grp) => (
-                          <div key={grp.date} className="relative w-12 h-10 shrink-0">
-                            {grp.count > 1 && (
+                        {clusters.slice(0, 3).map((cluster) => (
+                          <div key={cluster.takenDate} className="relative shrink-0">
+                            {cluster.count > 1 && (
                               <div
                                 aria-hidden="true"
-                                className="absolute -top-0.5 -right-0.5 w-full h-full rounded-md bg-emerald-100 border border-emerald-200"
+                                className="absolute -top-1 -right-1 w-12 h-10 rounded-lg bg-[#EAF0EC] border border-emerald-700/20"
                               />
                             )}
-                            <div className="relative w-12 h-10 rounded-md overflow-hidden border border-slate-200 bg-slate-100">
+                            <div className="relative w-12 h-10 rounded-lg overflow-hidden border border-slate-200 bg-slate-100">
                               <img
-                                src={grp.cover.photoData}
-                                alt={grp.cover.caption || flock.name}
+                                src={cluster.cover.photoData}
+                                alt={cluster.cover.caption || flock.name}
                                 className="w-full h-full object-cover"
                               />
-                              {grp.count > 1 && (
-                                <span className="absolute top-0.5 right-0.5 px-1 rounded bg-emerald-800/95 text-white text-[9px] font-mono font-bold leading-tight tabular-nums">
-                                  ×{grp.count}
+                              {cluster.count > 1 && (
+                                <span className="absolute top-0.5 right-0.5 px-1 rounded bg-emerald-700 text-white text-[9px] font-mono font-semibold leading-tight">
+                                  ×{cluster.count}
                                 </span>
                               )}
-                              <span className="absolute bottom-0 inset-x-0 bg-slate-900/75 text-white text-[9px] font-mono text-center leading-tight tabular-nums">
-                                {grp.ageDays}d
+                              <span className="absolute bottom-0 inset-x-0 bg-slate-900/70 text-white text-[9px] font-mono text-center leading-tight">
+                                {cluster.ageDays}d
                               </span>
                             </div>
                           </div>
                         ))}
                       </div>
-                      <span className="text-xs font-medium text-emerald-700 group-hover:underline">
-                        {dayGroups.length < fPhotos.length
-                          ? lang === 'bn'
-                            ? `${fPhotos.length}টি ছবি · ${dayGroups.length} দিন`
-                            : `${fPhotos.length} photos · ${dayGroups.length}d`
-                          : lang === 'bn'
-                          ? `${fPhotos.length}টি ছবি দেখুন`
-                          : `View ${fPhotos.length} photo${fPhotos.length > 1 ? 's' : ''}`}
+                      <span className="inline-flex items-center gap-1.5 text-xs font-medium text-emerald-700 group-hover:underline">
+                        {clusters.length < fPhotos.length && (
+                          <Layers className="w-3.5 h-3.5 shrink-0" />
+                        )}
+                        <span>
+                          {lang === 'bn'
+                            ? `${fPhotos.length}টি ছবি (${clusters.length} দিন)`
+                            : `${fPhotos.length} photo${fPhotos.length > 1 ? 's' : ''} · ${clusters.length} day${clusters.length > 1 ? 's' : ''}`}
+                        </span>
                       </span>
                     </button>
                   );
@@ -612,25 +619,25 @@ export function FlocksView({
                     </span>
                   </div>
 
-                  {/* Mobile 2-tier thumb-friendly action grid (no messy wrapping) */}
+                  {/* Mobile 2-tier thumb-friendly borderless tonal action grid */}
                   <div className="sm:hidden space-y-2">
                     <div className="grid grid-cols-2 gap-2">
                       <button
                         type="button"
                         onClick={() => openEggModalForFlock(flock.id)}
-                        className="min-h-[44px] px-3 py-2 text-xs font-semibold text-emerald-800 bg-emerald-50 active:bg-emerald-100 border border-emerald-200 rounded-xl inline-flex items-center justify-center gap-1.5"
+                        className="min-h-[44px] px-3 py-2 text-xs font-semibold text-emerald-900 bg-[#EAF0EC] active:bg-emerald-100 rounded-xl inline-flex items-center justify-center gap-1.5 transition-colors"
                       >
-                        <Egg className="w-4 h-4 shrink-0" />
+                        <Egg className="w-4 h-4 shrink-0 text-emerald-700" />
                         <span>{t('quickLogEggs')}</span>
                       </button>
                       <button
                         type="button"
                         disabled={quickBusyFlockId === flock.id}
                         onClick={() => toggleQuickPanel(flock.id, 'expense')}
-                        className={`min-h-[44px] px-3 py-2 text-xs font-semibold rounded-xl border transition-colors inline-flex items-center justify-center gap-1.5 disabled:opacity-40 ${
+                        className={`min-h-[44px] px-3 py-2 text-xs font-semibold rounded-xl transition-colors inline-flex items-center justify-center gap-1.5 disabled:opacity-40 ${
                           quickPanel?.flockId === flock.id && quickPanel.mode === 'expense'
-                            ? 'bg-amber-50 text-amber-800 border-amber-200'
-                            : 'bg-white text-slate-700 border-slate-200 active:bg-amber-50'
+                            ? 'bg-amber-100 text-amber-900'
+                            : 'bg-slate-100/90 text-slate-700 active:bg-amber-50'
                         }`}
                       >
                         <Receipt className="w-4 h-4 shrink-0" />
@@ -642,10 +649,10 @@ export function FlocksView({
                         type="button"
                         disabled={totalAlive <= 0 || quickBusyFlockId === flock.id}
                         onClick={() => toggleQuickPanel(flock.id, 'mortality')}
-                        className={`min-h-[54px] px-2 py-2 text-[11px] font-medium rounded-xl border transition-colors flex flex-col items-center justify-center gap-1 leading-tight text-center disabled:opacity-40 ${
+                        className={`min-h-[54px] px-2 py-2 text-[11px] font-medium rounded-xl transition-colors flex flex-col items-center justify-center gap-1 leading-tight text-center disabled:opacity-40 ${
                           quickPanel?.flockId === flock.id && quickPanel.mode === 'mortality'
-                            ? 'bg-red-50 text-red-700 border-red-200'
-                            : 'bg-white text-slate-700 border-slate-200 active:bg-red-50'
+                            ? 'bg-red-100 text-red-800'
+                            : 'bg-slate-100/90 text-slate-700 active:bg-red-50'
                         }`}
                       >
                         <Skull className="w-4 h-4 shrink-0" />
@@ -654,7 +661,7 @@ export function FlocksView({
                       <button
                         type="button"
                         onClick={() => setGalleryFlockId(flock.id)}
-                        className="min-h-[54px] px-2 py-2 text-[11px] font-medium text-slate-700 bg-white active:bg-slate-50 border border-slate-200 rounded-xl transition-colors flex flex-col items-center justify-center gap-1 leading-tight text-center"
+                        className="min-h-[54px] px-2 py-2 text-[11px] font-medium text-slate-700 bg-slate-100/90 active:bg-slate-200/80 rounded-xl transition-colors flex flex-col items-center justify-center gap-1 leading-tight text-center"
                       >
                         <Camera className="w-4 h-4 shrink-0" />
                         <span>
@@ -669,7 +676,7 @@ export function FlocksView({
                       <button
                         type="button"
                         onClick={() => openEditModal(flock)}
-                        className="min-h-[54px] px-2 py-2 text-[11px] font-medium text-slate-700 bg-slate-100 active:bg-slate-200 rounded-xl transition-colors flex flex-col items-center justify-center gap-1 leading-tight text-center"
+                        className="min-h-[54px] px-2 py-2 text-[11px] font-medium text-slate-700 bg-slate-100/90 active:bg-slate-200/80 rounded-xl transition-colors flex flex-col items-center justify-center gap-1 leading-tight text-center"
                       >
                         <ArrowUpRight className="w-4 h-4 shrink-0" />
                         <span>{t('promoteStage')}</span>
@@ -677,16 +684,16 @@ export function FlocksView({
                     </div>
                   </div>
 
-                  {/* Desktop horizontal action strip */}
+                  {/* Desktop horizontal borderless tonal action strip */}
                   <div className="hidden sm:flex flex-wrap items-center gap-1.5">
                     <button
                       type="button"
                       disabled={totalAlive <= 0 || quickBusyFlockId === flock.id}
                       onClick={() => toggleQuickPanel(flock.id, 'mortality')}
-                      className={`min-h-[36px] px-2.5 py-1.5 text-xs font-medium rounded-lg border transition-colors inline-flex items-center gap-1 whitespace-nowrap disabled:opacity-40 ${
+                      className={`min-h-[36px] px-2.5 py-1.5 text-xs font-medium rounded-lg transition-colors inline-flex items-center gap-1 whitespace-nowrap disabled:opacity-40 ${
                         quickPanel?.flockId === flock.id && quickPanel.mode === 'mortality'
-                          ? 'bg-red-50 text-red-700 border-red-200'
-                          : 'bg-white text-slate-700 border-slate-200 hover:bg-red-50 hover:text-red-700 hover:border-red-200'
+                          ? 'bg-red-100 text-red-800'
+                          : 'bg-slate-100/90 text-slate-700 hover:bg-red-50 hover:text-red-700'
                       }`}
                     >
                       <Skull className="w-3.5 h-3.5" />
@@ -696,10 +703,10 @@ export function FlocksView({
                       type="button"
                       disabled={quickBusyFlockId === flock.id}
                       onClick={() => toggleQuickPanel(flock.id, 'expense')}
-                      className={`min-h-[36px] px-2.5 py-1.5 text-xs font-medium rounded-lg border transition-colors inline-flex items-center gap-1 whitespace-nowrap disabled:opacity-40 ${
+                      className={`min-h-[36px] px-2.5 py-1.5 text-xs font-medium rounded-lg transition-colors inline-flex items-center gap-1 whitespace-nowrap disabled:opacity-40 ${
                         quickPanel?.flockId === flock.id && quickPanel.mode === 'expense'
-                          ? 'bg-amber-50 text-amber-800 border-amber-200'
-                          : 'bg-white text-slate-700 border-slate-200 hover:bg-amber-50 hover:text-amber-800 hover:border-amber-200'
+                          ? 'bg-amber-100 text-amber-900'
+                          : 'bg-slate-100/90 text-slate-700 hover:bg-amber-50 hover:text-amber-800'
                       }`}
                     >
                       <Receipt className="w-3.5 h-3.5" />
@@ -708,7 +715,7 @@ export function FlocksView({
                     <button
                       type="button"
                       onClick={() => setGalleryFlockId(flock.id)}
-                      className="min-h-[36px] px-2.5 py-1.5 text-xs font-medium text-slate-700 bg-white hover:bg-slate-50 border border-slate-200 rounded-lg transition-colors inline-flex items-center gap-1 whitespace-nowrap"
+                      className="min-h-[36px] px-2.5 py-1.5 text-xs font-medium text-slate-700 bg-slate-100/90 hover:bg-slate-200/80 rounded-lg transition-colors inline-flex items-center gap-1 whitespace-nowrap"
                     >
                       <Camera className="w-3.5 h-3.5" />
                       {t('flockGalleryBtn')}
@@ -721,7 +728,7 @@ export function FlocksView({
                     <button
                       type="button"
                       onClick={() => openEditModal(flock)}
-                      className="min-h-[36px] px-2.5 py-1.5 text-xs font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-lg transition-colors inline-flex items-center gap-1 whitespace-nowrap"
+                      className="min-h-[36px] px-2.5 py-1.5 text-xs font-medium text-slate-700 bg-slate-100/90 hover:bg-slate-200/80 rounded-lg transition-colors inline-flex items-center gap-1 whitespace-nowrap"
                     >
                       <ArrowUpRight className="w-3.5 h-3.5" />
                       {t('promoteStage')}
@@ -729,9 +736,9 @@ export function FlocksView({
                     <button
                       type="button"
                       onClick={() => openEggModalForFlock(flock.id)}
-                      className="min-h-[36px] px-2.5 py-1.5 text-xs font-medium text-emerald-800 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 rounded-lg transition-colors inline-flex items-center gap-1 whitespace-nowrap"
+                      className="min-h-[36px] px-2.5 py-1.5 text-xs font-medium text-emerald-900 bg-[#EAF0EC] hover:bg-emerald-100/80 rounded-lg transition-colors inline-flex items-center gap-1 whitespace-nowrap"
                     >
-                      <Egg className="w-3.5 h-3.5" />
+                      <Egg className="w-3.5 h-3.5 text-emerald-700" />
                       {t('quickLogEggs')}
                     </button>
                   </div>
@@ -739,7 +746,7 @@ export function FlocksView({
 
                 {/* Inline Quick Mortality Strip (No Modal) */}
                 {quickPanel?.flockId === flock.id && quickPanel.mode === 'mortality' && (
-                  <div className="bg-red-50/70 border border-red-200 rounded-xl sm:rounded-lg p-3 space-y-2.5">
+                  <div className="bg-red-50/85 rounded-xl p-3 space-y-2.5">
                     <div className="flex items-center justify-between gap-2">
                       <span className="text-xs font-medium text-red-900">
                         {t('quickMortalityPrompt')} ({lang === 'bn' ? 'বর্তমান' : 'Alive'}:{' '}
@@ -793,7 +800,7 @@ export function FlocksView({
                 {quickPanel?.flockId === flock.id && quickPanel.mode === 'expense' && (
                   <form
                     onSubmit={(e) => void submitQuickExpense(e, flock.id)}
-                    className="bg-amber-50/70 border border-amber-200 rounded-xl sm:rounded-lg p-3 space-y-2.5"
+                    className="bg-amber-50/85 rounded-xl p-3 space-y-2.5"
                   >
                     <div className="flex items-center justify-between gap-2">
                       <span className="text-xs font-medium text-amber-900">
@@ -857,13 +864,13 @@ export function FlocksView({
       )}
 
       {/* Daily Egg Logs Ledger */}
-      <div className="bg-white border border-slate-200 rounded-2xl sm:rounded-xl overflow-hidden">
-        <div className="px-4 sm:px-5 py-4 border-b border-slate-200 flex items-center justify-between gap-3">
+      <div className="bg-white border border-slate-200/85 rounded-2xl overflow-hidden">
+        <div className="px-4 sm:px-5 py-4 border-b border-slate-100 flex items-center justify-between gap-3">
           <h2 className="text-base font-semibold text-slate-900">{t('dailyEggLogsTitle')}</h2>
           <button
             type="button"
             onClick={() => openEggModalForFlock()}
-            className="min-h-[36px] px-2 -mr-2 text-xs font-medium text-emerald-700 hover:text-emerald-800 inline-flex items-center gap-1 whitespace-nowrap"
+            className="min-h-[36px] px-2.5 -mr-2 text-xs font-medium text-emerald-700 hover:bg-[#EAF0EC]/70 rounded-lg inline-flex items-center gap-1 whitespace-nowrap transition-colors"
           >
             <Plus className="w-3.5 h-3.5" />
             {t('logDailyEggsBtn')}

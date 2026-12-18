@@ -74,23 +74,23 @@ export function AppLockScreen({ lang, t, onUnlock, onSwitchLang }: AppLockScreen
   }, [appendDigit, handleBackspace]);
 
   return (
-    <div className="min-h-screen bg-[#F8FAF9] text-slate-900 flex flex-col items-center justify-center p-4">
-      <div className="w-full max-w-sm bg-white border border-slate-200 rounded-2xl p-6 sm:p-7 shadow-sm space-y-6">
+    <div className="min-h-screen bg-[#F4F6F5] text-slate-900 flex flex-col items-center justify-center p-4">
+      <div className="w-full max-w-sm bg-white border border-slate-200/85 rounded-2xl p-6 sm:p-7 shadow-xs space-y-6">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
             <img
               src="/assets/aistudio/ic_launcher_round_add712b1.png"
               alt={t('brandName')}
-              className="w-7 h-7 rounded-full object-cover shrink-0 border border-slate-200"
+              className="w-7 h-7 rounded-lg object-cover shrink-0 border border-slate-200/80"
             />
             <span className="text-sm font-bold tracking-tight text-slate-900">{t('brandName')}</span>
           </div>
-          <div className="inline-flex items-center p-1 bg-slate-100 rounded-xl">
+          <div className="inline-flex items-center p-0.5 bg-slate-200/70 rounded-xl">
             <button
               type="button"
               onClick={() => onSwitchLang('bn')}
               className={`min-h-[34px] px-3 py-1 text-xs font-medium rounded-lg ${
-                lang === 'bn' ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-600'
+                lang === 'bn' ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-600'
               }`}
             >
               বাংলা
@@ -99,7 +99,7 @@ export function AppLockScreen({ lang, t, onUnlock, onSwitchLang }: AppLockScreen
               type="button"
               onClick={() => onSwitchLang('en')}
               className={`min-h-[34px] px-3 py-1 text-xs font-medium rounded-lg ${
-                lang === 'en' ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-600'
+                lang === 'en' ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-600'
               }`}
             >
               EN
@@ -112,7 +112,7 @@ export function AppLockScreen({ lang, t, onUnlock, onSwitchLang }: AppLockScreen
             <img
               src="/assets/aistudio/ic_launcher_7e745743.png"
               alt={t('brandName')}
-              className="w-12 h-12 rounded-xl object-cover border border-slate-200"
+              className="w-12 h-12 rounded-xl object-cover border border-slate-200/80"
             />
             <div className="absolute -bottom-1 -right-1 w-5 h-5 rounded-full bg-emerald-700 text-white flex items-center justify-center border border-white">
               <Lock className="w-2.5 h-2.5" />
@@ -129,10 +129,10 @@ export function AppLockScreen({ lang, t, onUnlock, onSwitchLang }: AppLockScreen
             return (
               <div
                 key={idx}
-                className={`w-4 h-4 rounded-full border transition-all ${
+                className={`w-3.5 h-3.5 rounded-full border transition-all ${
                   filled
                     ? 'bg-emerald-700 border-emerald-700 scale-110'
-                    : 'bg-slate-50 border-slate-300'
+                    : 'bg-slate-100 border-slate-300'
                 }`}
               />
             );
@@ -153,7 +153,7 @@ export function AppLockScreen({ lang, t, onUnlock, onSwitchLang }: AppLockScreen
               type="button"
               disabled={verifying}
               onClick={() => appendDigit(digit)}
-              className="h-14 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 active:bg-emerald-50 font-mono text-xl font-semibold text-slate-900 transition-colors disabled:opacity-50"
+              className="h-14 rounded-xl bg-slate-100/80 hover:bg-[#EAF0EC] active:bg-emerald-100 font-mono text-xl font-semibold text-slate-900 transition-colors disabled:opacity-50"
             >
               {digit}
             </button>
@@ -165,7 +165,7 @@ export function AppLockScreen({ lang, t, onUnlock, onSwitchLang }: AppLockScreen
               setPin('');
               setError('');
             }}
-            className="h-14 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-xs font-medium text-slate-600 transition-colors disabled:opacity-40"
+            className="h-14 rounded-xl bg-slate-50 hover:bg-slate-100 text-xs font-medium text-slate-600 transition-colors disabled:opacity-40"
           >
             {t('pinClearBtn')}
           </button>
@@ -173,7 +173,7 @@ export function AppLockScreen({ lang, t, onUnlock, onSwitchLang }: AppLockScreen
             type="button"
             disabled={verifying}
             onClick={() => appendDigit('0')}
-            className="h-14 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 active:bg-emerald-50 font-mono text-xl font-semibold text-slate-900 transition-colors disabled:opacity-50"
+            className="h-14 rounded-xl bg-slate-100/80 hover:bg-[#EAF0EC] active:bg-emerald-100 font-mono text-xl font-semibold text-slate-900 transition-colors disabled:opacity-50"
           >
             0
           </button>
@@ -182,7 +182,7 @@ export function AppLockScreen({ lang, t, onUnlock, onSwitchLang }: AppLockScreen
             disabled={verifying || pin.length === 0}
             onClick={handleBackspace}
             aria-label="Backspace"
-            className="h-14 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-600 inline-flex items-center justify-center transition-colors disabled:opacity-40"
+            className="h-14 rounded-xl bg-slate-50 hover:bg-slate-100 text-slate-600 inline-flex items-center justify-center transition-colors disabled:opacity-40"
           >
             <Delete className="w-5 h-5" />
           </button>

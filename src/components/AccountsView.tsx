@@ -4,10 +4,7 @@ import {
   Bar,
   BarChart,
   CartesianGrid,
-  Cell,
-  ComposedChart,
-  LabelList,
-  Line,
+  Legend,
   ResponsiveContainer,
   Tooltip,
   XAxis,
@@ -24,7 +21,6 @@ import {
   todayISO,
 } from '../lib/farmCalculations.ts';
 import type { ExpenseCategory, FarmStateSnapshot } from '../types/farm.ts';
-import { HairlineEmptyStateSketch } from './HairlineArtwork.tsx';
 import { Modal } from './Modal.tsx';
 
 interface AccountsViewProps {
@@ -52,22 +48,13 @@ const CATEGORIES: ExpenseCategory[] = [
 ];
 
 const CATEGORY_COLORS: Record<ExpenseCategory, string> = {
-  feed: '#059669',
+  feed: '#15803D',
   electricity: '#D97706',
   medicine: '#0284C7',
   egg_purchase: '#0D9488',
-  bird_purchase: '#EA580C',
+  bird_purchase: '#7C3AED',
   other: '#64748B',
 };
-
-function formatCompactTaka(val: number): string {
-  if (!Number.isFinite(val) || val <= 0) return '';
-  if (val >= 1000) {
-    const k = val / 1000;
-    return `৳${Number.isInteger(k) ? k : k.toFixed(1)}k`;
-  }
-  return `৳${Math.round(val)}`;
-}
 
 export function AccountsView({
   data,
@@ -102,8 +89,6 @@ export function AccountsView({
   } | null>(null);
   const [restoreError, setRestoreError] = useState('');
   const [restoring, setRestoring] = useState(false);
-  const [chartView, setChartView] = useState<'all' | 'compare' | ExpenseCategory>('all');
-  const [selectedChartMonth, setSelectedChartMonth] = useState<string | null>(null);
 
   const totalSales = data.sales.reduce((s, x) => s + x.totalAmount, 0);
   const totalExpenses = data.expenses.reduce((s, e) => s + e.amount, 0);
@@ -135,22 +120,6 @@ export function AccountsView({
       ),
     [monthlyExpensesChartData]
   );
-  const resolvedChartView: 'all' | 'compare' | ExpenseCategory =
-    chartView === 'compare' && activeChartCategories.length <= 1
-      ? 'all'
-      : chartView !== 'all' &&
-          chartView !== 'compare' &&
-          !activeChartCategories.includes(chartView)
-        ? 'all'
-        : chartView;
-  const focusedMonthRow = useMemo(() => {
-    if (monthlyExpensesChartData.length === 0) return null;
-    if (selectedChartMonth) {
-      const found = monthlyExpensesChartData.find((r) => r.month === selectedChartMonth);
-      if (found) return found;
-    }
-    return monthlyExpensesChartData[monthlyExpensesChartData.length - 1];
-  }, [monthlyExpensesChartData, selectedChartMonth]);
   const flockPnL = useMemo(
     () => buildFlockPnL(data.flocks, data.sales, data.expenses),
     [data.flocks, data.sales, data.expenses]
@@ -260,68 +229,61 @@ export function AccountsView({
   }
 
   return (
-    <div className="space-y-5 sm:space-y-6">
+    <div className="space-y-6">
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
-          <h1 className="text-xl sm:text-2xl font-semibold tracking-tight text-slate-900">
-            {t('accountsHeading')}
-          </h1>
+          <h1 className="text-xl sm:text-2xl font-semibold text-slate-900">{t('accountsHeading')}</h1>
           <p className="text-sm text-slate-600 mt-0.5">{t('accountsSubtitle')}</p>
         </div>
         <button
           type="button"
           onClick={() => openExpenseForFlock()}
-          className="min-h-[44px] px-4 py-2 text-sm font-semibold text-white bg-emerald-700 hover:bg-emerald-800 rounded-xl transition-colors inline-flex items-center justify-center gap-2 whitespace-nowrap shrink-0"
+          className="min-h-[44px] px-4 py-2 text-sm font-medium text-white bg-emerald-700 hover:bg-emerald-800 rounded-xl transition-colors inline-flex items-center justify-center gap-2 whitespace-nowrap shrink-0 shadow-xs"
         >
           <Plus className="w-4 h-4" />
           {t('addExpenseBtn')}
         </button>
       </div>
 
-      {/* Astryx Hairline-Divided 4-Column Financial Summary Matrix */}
+      {/* Unified 4-Column Hairline Financial Summary */}
       <div className="bg-white border border-slate-200/85 rounded-2xl overflow-hidden grid grid-cols-2 lg:grid-cols-4">
-        <div className="p-3.5 sm:p-5 border-b border-r lg:border-b-0 border-slate-100">
+        <div className="p-4 sm:p-5 border-r border-b lg:border-b-0 border-slate-100">
           <div className="text-xs font-medium text-slate-500 leading-snug">{t('totalRevenue')}</div>
-          <div className="mt-1 sm:mt-1.5 font-mono tabular-nums text-lg sm:text-2xl font-semibold tracking-tight text-slate-900">
+          <div className="mt-1 sm:mt-1.5 font-mono tabular-nums text-xl sm:text-2xl font-semibold text-slate-900">
             {formatTaka(totalSales)}
           </div>
         </div>
-        <div className="p-3.5 sm:p-5 border-b lg:border-b-0 lg:border-r border-slate-100">
+        <div className="p-4 sm:p-5 border-b lg:border-b-0 lg:border-r border-slate-100">
           <div className="text-xs font-medium text-slate-500 leading-snug">{t('totalExpense')}</div>
-          <div className="mt-1 sm:mt-1.5 font-mono tabular-nums text-lg sm:text-2xl font-semibold tracking-tight text-slate-900">
+          <div className="mt-1 sm:mt-1.5 font-mono tabular-nums text-xl sm:text-2xl font-semibold text-slate-900">
             {formatTaka(totalExpenses)}
           </div>
         </div>
-        <div className="p-3.5 sm:p-5 border-r border-slate-100">
+        <div className="p-4 sm:p-5 border-r border-slate-100">
           <div className="text-xs font-medium text-slate-500 leading-snug">{t('kpiNetProfit')}</div>
           <div
-            className={`mt-1 sm:mt-1.5 font-mono tabular-nums text-lg sm:text-2xl font-semibold tracking-tight ${
+            className={`mt-1 sm:mt-1.5 font-mono tabular-nums text-xl sm:text-2xl font-semibold ${
               netProfit >= 0 ? 'text-emerald-700' : 'text-red-600'
             }`}
           >
             {formatTaka(netProfit)}
           </div>
         </div>
-        <div className="p-3.5 sm:p-5">
+        <div className="p-4 sm:p-5">
           <div className="text-xs font-medium text-slate-500 leading-snug">{t('avgCostPerChick')}</div>
-          <div className="mt-1 sm:mt-1.5 font-mono tabular-nums text-lg sm:text-2xl font-semibold tracking-tight text-slate-900">
+          <div className="mt-1 sm:mt-1.5 font-mono tabular-nums text-xl sm:text-2xl font-semibold text-slate-900">
             {totalHatched > 0 ? formatTaka(avgChickCost) : '—'}
           </div>
         </div>
       </div>
 
       {/* Category Breakdown + Monthly P&L */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-5 items-stretch">
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-5">
         <div className="bg-white border border-slate-200/85 rounded-2xl p-4 sm:p-5 space-y-4">
-          <h2 className="text-base font-semibold tracking-tight text-slate-900">
-            {t('expenseBreakdownTitle')}
-          </h2>
+          <h2 className="text-base font-semibold text-slate-900">{t('expenseBreakdownTitle')}</h2>
           {categoryTotals.length === 0 ? (
-            <div className="py-4 text-center space-y-2">
-              <HairlineEmptyStateSketch variant="ledger" className="w-20 h-16" />
-              <p className="text-sm text-slate-500">{t('noDataYet')}</p>
-            </div>
+            <p className="text-sm text-slate-500">{t('noDataYet')}</p>
           ) : (
             <div className="space-y-3">
               {categoryTotals.map((item) => (
@@ -332,7 +294,7 @@ export function AccountsView({
                       {formatTaka(item.amount)}
                     </span>
                   </div>
-                  <div className="h-2 bg-slate-100 rounded-full overflow-hidden">
+                  <div className="h-2.5 bg-slate-100 rounded-full overflow-hidden">
                     <div
                       className="h-full bg-emerald-600 rounded-full"
                       style={{ width: `${Math.round((item.amount / maxCatAmt) * 100)}%` }}
@@ -345,14 +307,9 @@ export function AccountsView({
         </div>
 
         <div className="bg-white border border-slate-200/85 rounded-2xl p-4 sm:p-5 space-y-4">
-          <h2 className="text-base font-semibold tracking-tight text-slate-900">
-            {t('monthlyPnLTitle')}
-          </h2>
+          <h2 className="text-base font-semibold text-slate-900">{t('monthlyPnLTitle')}</h2>
           {monthlyPnL.length === 0 ? (
-            <div className="py-4 text-center space-y-2">
-              <HairlineEmptyStateSketch variant="ledger" className="w-20 h-16" />
-              <p className="text-sm text-slate-500">{t('noDataYet')}</p>
-            </div>
+            <p className="text-sm text-slate-500">{t('noDataYet')}</p>
           ) : (
             <>
               {/* Mobile stacked monthly P&L list (avoids horizontal scroll) */}
@@ -415,11 +372,11 @@ export function AccountsView({
         </div>
       </div>
 
-      {/* Monthly Expenses by Category Visual Chart */}
+      {/* Monthly Expenses by Category Visual Chart (Recharts) */}
       <div className="bg-white border border-slate-200/85 rounded-2xl p-4 sm:p-5 space-y-4">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
           <div>
-            <h2 className="text-base font-semibold tracking-tight text-slate-900">
+            <h2 className="text-base font-semibold text-slate-900">
               {t('monthlyExpensesChartTitle')}
             </h2>
             <p className="text-xs text-slate-500 mt-0.5">{t('monthlyExpensesChartSubtitle')}</p>
@@ -433,376 +390,95 @@ export function AccountsView({
         </div>
 
         {monthlyExpensesChartData.length === 0 || activeChartCategories.length === 0 ? (
-          <div className="py-8 text-center space-y-2">
-            <HairlineEmptyStateSketch variant="ledger" className="w-20 h-16" />
-            <p className="text-sm text-slate-500">{t('noDataYet')}</p>
-          </div>
+          <div className="py-10 text-center text-sm text-slate-500">{t('noDataYet')}</div>
         ) : (
-          <div className="space-y-4">
-            {/* Astryx Clean Segmented Category / Mode Selector */}
-            <div className="flex items-center gap-1 p-1 bg-slate-200/70 rounded-xl overflow-x-auto no-scrollbar sm:inline-flex">
-              <button
-                type="button"
-                onClick={() => setChartView('all')}
-                className={`min-h-[34px] px-3 py-1 text-xs font-medium rounded-lg transition-all whitespace-nowrap shrink-0 ${
-                  resolvedChartView === 'all'
-                    ? 'bg-white text-slate-900 shadow-2xs font-semibold'
-                    : 'text-slate-600 hover:text-slate-900'
-                }`}
+          <div className="w-full h-60 sm:h-72 pt-1">
+            <ResponsiveContainer width="100%" height="100%">
+              <BarChart
+                data={monthlyExpensesChartData}
+                margin={{ top: 8, right: 8, left: 0, bottom: 4 }}
               >
-                {lang === 'bn' ? 'মোট খরচ' : 'Total Spend'}
-              </button>
-
-              {activeChartCategories.length > 1 && (
-                <button
-                  type="button"
-                  onClick={() => setChartView('compare')}
-                  className={`min-h-[34px] px-3 py-1 text-xs font-medium rounded-lg transition-all whitespace-nowrap shrink-0 ${
-                    resolvedChartView === 'compare'
-                      ? 'bg-[#0D1F18] text-white shadow-2xs font-semibold'
-                      : 'text-slate-600 hover:text-slate-900'
-                  }`}
-                >
-                  {lang === 'bn' ? 'খাত তুলনা' : 'Compare'}
-                </button>
-              )}
-
-              {activeChartCategories.map((cat) => {
-                const isSelected = resolvedChartView === cat;
-                return (
-                  <button
-                    key={cat}
-                    type="button"
-                    onClick={() => setChartView(cat)}
-                    className={`min-h-[34px] px-3 py-1 text-xs font-medium rounded-lg transition-all inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 ${
-                      isSelected
-                        ? 'bg-white text-slate-900 shadow-2xs font-semibold'
-                        : 'text-slate-600 hover:text-slate-900'
-                    }`}
-                  >
-                    <span
-                      className="w-2 h-2 rounded-xs shrink-0"
-                      style={{ backgroundColor: CATEGORY_COLORS[cat] }}
-                    />
-                    <span>{getCategoryLabel(cat)}</span>
-                  </button>
-                );
-              })}
-            </div>
-
-            {resolvedChartView === 'compare' ? (
-              <>
-                <div className="w-full h-56 sm:h-68 pt-1">
-                  <ResponsiveContainer width="100%" height="100%">
-                    <BarChart
-                      data={monthlyExpensesChartData}
-                      margin={{ top: 16, right: 8, left: 0, bottom: 2 }}
-                      barGap={4}
-                      barCategoryGap="24%"
-                    >
-                      <CartesianGrid strokeDasharray="4 4" vertical={false} stroke="#F1F5F9" />
-                      <XAxis
-                        dataKey="monthLabel"
-                        tick={{ fill: '#475569', fontSize: 11, fontWeight: 500 }}
-                        axisLine={false}
-                        tickLine={false}
-                      />
-                      <YAxis
-                        tickFormatter={(val: number) => formatCompactTaka(val) || '৳0'}
-                        tick={{ fill: '#94A3B8', fontSize: 11 }}
-                        axisLine={false}
-                        tickLine={false}
-                        width={46}
-                      />
-                      <Tooltip
-                        cursor={{ fill: '#F8FAFC' }}
-                        content={({ active, payload }) => {
-                          if (!active || !payload || payload.length === 0) return null;
-                          const row = payload[0]?.payload as
-                            | (typeof monthlyExpensesChartData)[number]
-                            | undefined;
-                          if (!row) return null;
+                <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#E2E8F0" />
+                <XAxis
+                  dataKey="monthLabel"
+                  tick={{ fill: '#64748B', fontSize: 11 }}
+                  axisLine={{ stroke: '#E2E8F0' }}
+                  tickLine={false}
+                />
+                <YAxis
+                  tickFormatter={(val: number) => `৳${val >= 1000 ? `${Math.round(val / 100) / 10}k` : val}`}
+                  tick={{ fill: '#64748B', fontSize: 11 }}
+                  axisLine={false}
+                  tickLine={false}
+                  width={44}
+                />
+                <Tooltip
+                  cursor={{ fill: '#F1F5F9' }}
+                  content={({ active, payload }) => {
+                    if (!active || !payload || payload.length === 0) return null;
+                    const row = payload[0]?.payload as
+                      | (typeof monthlyExpensesChartData)[number]
+                      | undefined;
+                    if (!row) return null;
+                    return (
+                      <div className="bg-white border border-slate-200 rounded-lg shadow-md p-3 text-xs space-y-1.5 min-w-[180px]">
+                        <div className="font-semibold text-slate-900 border-b border-slate-100 pb-1">
+                          {row.monthLabel}
+                        </div>
+                        {activeChartCategories.map((cat) => {
+                          const val = row[cat];
+                          if (!val) return null;
                           return (
-                            <div className="bg-white border border-slate-200 rounded-xl shadow-lg p-3 text-xs space-y-1.5 min-w-[180px]">
-                              <div className="font-semibold text-slate-900 border-b border-slate-100 pb-1">
-                                {row.monthLabel}
-                              </div>
-                              {activeChartCategories.map((cat) => {
-                                const val = row[cat];
-                                if (!val) return null;
-                                return (
-                                  <div
-                                    key={cat}
-                                    className="flex items-center justify-between gap-4 font-mono tabular-nums"
-                                  >
-                                    <span className="inline-flex items-center gap-1.5 font-sans text-slate-600">
-                                      <span
-                                        className="w-2 h-2 rounded-full shrink-0"
-                                        style={{ backgroundColor: CATEGORY_COLORS[cat] }}
-                                      />
-                                      {getCategoryLabel(cat)}
-                                    </span>
-                                    <span className="font-semibold text-slate-900">
-                                      {formatTaka(val)}
-                                    </span>
-                                  </div>
-                                );
-                              })}
-                              <div className="flex items-center justify-between gap-4 pt-1 border-t border-slate-100 font-mono tabular-nums">
-                                <span className="font-sans font-medium text-slate-700">
-                                  {t('totalExpense')}
-                                </span>
-                                <span className="font-bold text-slate-900">{formatTaka(row.total)}</span>
-                              </div>
+                            <div
+                              key={cat}
+                              className="flex items-center justify-between gap-4 font-mono tabular-nums"
+                            >
+                              <span className="inline-flex items-center gap-1.5 font-sans text-slate-600">
+                                <span
+                                  className="w-2.5 h-2.5 rounded-sm shrink-0"
+                                  style={{ backgroundColor: CATEGORY_COLORS[cat] }}
+                                />
+                                {getCategoryLabel(cat)}
+                              </span>
+                              <span className="font-semibold text-slate-900">
+                                {formatTaka(val)}
+                              </span>
                             </div>
                           );
-                        }}
-                      />
-                      {activeChartCategories.map((cat) => (
-                        <Bar
-                          key={cat}
-                          dataKey={cat}
-                          name={cat}
-                          fill={CATEGORY_COLORS[cat]}
-                          radius={[5, 5, 0, 0]}
-                          maxBarSize={22}
-                        />
-                      ))}
-                    </BarChart>
-                  </ResponsiveContainer>
-                </div>
-
-                {/* Clean HTML Category Legend */}
-                <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 pt-2 border-t border-slate-100 text-xs text-slate-600">
-                  {activeChartCategories.map((cat) => (
-                    <span key={cat} className="inline-flex items-center gap-1.5">
-                      <span
-                        className="w-2.5 h-2.5 rounded-sm shrink-0"
-                        style={{ backgroundColor: CATEGORY_COLORS[cat] }}
-                      />
-                      <span>{getCategoryLabel(cat)}</span>
-                    </span>
-                  ))}
-                </div>
-              </>
-            ) : (
-              (() => {
-                const activeKey = resolvedChartView === 'all' ? 'total' : resolvedChartView;
-                const activeColor =
-                  resolvedChartView === 'all' ? '#059669' : CATEGORY_COLORS[resolvedChartView];
-                const gradId = `expBarGrad_${activeKey}`;
-
-                return (
-                  <>
-                    <div className="w-full h-56 sm:h-68 pt-1">
-                      <ResponsiveContainer width="100%" height="100%">
-                        <ComposedChart
-                          data={monthlyExpensesChartData}
-                          margin={{ top: 24, right: 10, left: 0, bottom: 2 }}
-                          onClick={(state) => {
-                            const activeLabel = state?.activeLabel;
-                            if (typeof activeLabel === 'string') {
-                              const matched = monthlyExpensesChartData.find(
-                                (r) => r.monthLabel === activeLabel
-                              );
-                              if (matched) setSelectedChartMonth(matched.month);
-                            }
-                          }}
-                        >
-                          <defs>
-                            <linearGradient id={gradId} x1="0" y1="0" x2="0" y2="1">
-                              <stop offset="0%" stopColor={activeColor} stopOpacity={0.95} />
-                              <stop offset="100%" stopColor={activeColor} stopOpacity={0.55} />
-                            </linearGradient>
-                          </defs>
-                          <CartesianGrid strokeDasharray="4 4" vertical={false} stroke="#F1F5F9" />
-                          <XAxis
-                            dataKey="monthLabel"
-                            tick={{ fill: '#475569', fontSize: 11, fontWeight: 500 }}
-                            axisLine={false}
-                            tickLine={false}
-                          />
-                          <YAxis
-                            tickFormatter={(val: number) => formatCompactTaka(val) || '৳0'}
-                            tick={{ fill: '#94A3B8', fontSize: 11 }}
-                            axisLine={false}
-                            tickLine={false}
-                            width={46}
-                          />
-                          <Tooltip
-                            cursor={{ fill: '#F8FAFC' }}
-                            content={({ active, payload }) => {
-                              if (!active || !payload || payload.length === 0) return null;
-                              const row = payload[0]?.payload as
-                                | (typeof monthlyExpensesChartData)[number]
-                                | undefined;
-                              if (!row) return null;
-                              const shownVal =
-                                resolvedChartView === 'all' ? row.total : row[resolvedChartView];
-                              return (
-                                <div className="bg-white border border-slate-200 rounded-xl shadow-lg p-3 text-xs space-y-1.5 min-w-[175px]">
-                                  <div className="flex items-center justify-between gap-3 border-b border-slate-100 pb-1">
-                                    <span className="font-semibold text-slate-900">
-                                      {row.monthLabel}
-                                    </span>
-                                    <span className="font-mono font-bold text-slate-900">
-                                      {formatTaka(shownVal)}
-                                    </span>
-                                  </div>
-                                  {resolvedChartView === 'all' &&
-                                    activeChartCategories.map((cat) => {
-                                      const val = row[cat];
-                                      if (!val) return null;
-                                      return (
-                                        <div
-                                          key={cat}
-                                          className="flex items-center justify-between gap-4 font-mono tabular-nums"
-                                        >
-                                          <span className="inline-flex items-center gap-1.5 font-sans text-slate-600">
-                                            <span
-                                              className="w-2 h-2 rounded-full shrink-0"
-                                              style={{ backgroundColor: CATEGORY_COLORS[cat] }}
-                                            />
-                                            {getCategoryLabel(cat)}
-                                          </span>
-                                          <span className="font-semibold text-slate-800">
-                                            {formatTaka(val)}
-                                          </span>
-                                        </div>
-                                      );
-                                    })}
-                                </div>
-                              );
-                            }}
-                          />
-                          <Bar
-                            dataKey={activeKey}
-                            radius={[8, 8, 2, 2]}
-                            maxBarSize={44}
-                            className="cursor-pointer"
-                            onClick={(barData) => {
-                              const payloadRow = (
-                                barData as unknown as {
-                                  payload?: (typeof monthlyExpensesChartData)[number];
-                                }
-                              )?.payload;
-                              if (payloadRow?.month) {
-                                setSelectedChartMonth(payloadRow.month);
-                              }
-                            }}
-                          >
-                            {monthlyExpensesChartData.map((entry) => {
-                              const isFocused = focusedMonthRow?.month === entry.month;
-                              return (
-                                <Cell
-                                  key={entry.month}
-                                  fill={`url(#${gradId})`}
-                                  fillOpacity={
-                                    monthlyExpensesChartData.length === 1 || isFocused ? 1 : 0.6
-                                  }
-                                />
-                              );
-                            })}
-                            <LabelList
-                              dataKey={activeKey}
-                              position="top"
-                              formatter={(val) => formatCompactTaka(Number(val) || 0)}
-                              style={{
-                                fill: '#334155',
-                                fontSize: 11,
-                                fontWeight: 600,
-                                fontFamily: 'ui-monospace, SFMono-Regular, Menlo, monospace',
-                              }}
-                            />
-                          </Bar>
-                          {monthlyExpensesChartData.length >= 2 && (
-                            <Line
-                              type="monotone"
-                              dataKey={activeKey}
-                              stroke={activeColor}
-                              strokeWidth={2}
-                              dot={{
-                                r: 3.5,
-                                fill: '#FFFFFF',
-                                stroke: activeColor,
-                                strokeWidth: 2,
-                              }}
-                              activeDot={{ r: 5, fill: activeColor, stroke: '#FFFFFF', strokeWidth: 2 }}
-                            />
-                          )}
-                        </ComposedChart>
-                      </ResponsiveContainer>
-                    </div>
-
-                    {/* Interactive Focused Month Breakdown Strip (Recessed Sage Tonal Tray) */}
-                    {focusedMonthRow && (
-                      <div className="bg-[#EAF0EC]/80 rounded-xl p-3 sm:p-3.5 space-y-2.5">
-                        <div className="flex flex-wrap items-center justify-between gap-2">
-                          <div className="flex items-center gap-2 overflow-x-auto no-scrollbar">
-                            <span className="text-xs font-semibold text-emerald-950 shrink-0">
-                              {focusedMonthRow.monthLabel}:
-                            </span>
-                            {monthlyExpensesChartData.length > 1 && (
-                              <div className="inline-flex items-center gap-1">
-                                {monthlyExpensesChartData.map((m) => (
-                                  <button
-                                    key={m.month}
-                                    type="button"
-                                    onClick={() => setSelectedChartMonth(m.month)}
-                                    className={`px-2 py-0.5 text-[11px] font-medium rounded-md transition-colors whitespace-nowrap ${
-                                      focusedMonthRow.month === m.month
-                                        ? 'bg-white text-slate-900 shadow-2xs font-semibold'
-                                        : 'text-emerald-950/65 hover:text-slate-900'
-                                    }`}
-                                  >
-                                    {m.monthLabel}
-                                  </button>
-                                ))}
-                              </div>
-                            )}
-                          </div>
-                          <span className="font-mono tabular-nums text-xs font-bold text-slate-900">
-                            {t('totalExpense')}: {formatTaka(focusedMonthRow.total)}
+                        })}
+                        <div className="flex items-center justify-between gap-4 pt-1 border-t border-slate-100 font-mono tabular-nums">
+                          <span className="font-sans font-medium text-slate-700">
+                            {t('totalExpense')}
                           </span>
-                        </div>
-
-                        <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
-                          {activeChartCategories
-                            .filter((cat) => focusedMonthRow[cat] > 0)
-                            .map((cat) => {
-                              const val = focusedMonthRow[cat];
-                              const pct =
-                                focusedMonthRow.total > 0
-                                  ? Math.round((val / focusedMonthRow.total) * 100)
-                                  : 0;
-                              return (
-                                <div
-                                  key={cat}
-                                  className="bg-white rounded-xl px-3 py-2 space-y-1 shadow-2xs"
-                                >
-                                  <div className="flex items-center justify-between gap-1.5 text-[11px]">
-                                    <span className="inline-flex items-center gap-1.5 text-slate-600 truncate">
-                                      <span
-                                        className="w-2 h-2 rounded-xs shrink-0"
-                                        style={{ backgroundColor: CATEGORY_COLORS[cat] }}
-                                      />
-                                      <span className="truncate">{getCategoryLabel(cat)}</span>
-                                    </span>
-                                    <span className="font-mono text-slate-500 shrink-0">{pct}%</span>
-                                  </div>
-                                  <div className="font-mono tabular-nums text-xs font-semibold text-slate-900">
-                                    {formatTaka(val)}
-                                  </div>
-                                </div>
-                              );
-                            })}
+                          <span className="font-bold text-slate-900">{formatTaka(row.total)}</span>
                         </div>
                       </div>
-                    )}
-                  </>
-                );
-              })()
-            )}
+                    );
+                  }}
+                />
+                <Legend
+                  wrapperStyle={{ fontSize: '12px', paddingTop: '8px' }}
+                  formatter={(value: string) => (
+                    <span className="text-slate-700">
+                      {getCategoryLabel(value as ExpenseCategory)}
+                    </span>
+                  )}
+                />
+                {activeChartCategories.map((cat, idx) => (
+                  <Bar
+                    key={cat}
+                    dataKey={cat}
+                    name={cat}
+                    stackId="expenses"
+                    fill={CATEGORY_COLORS[cat]}
+                    radius={
+                      idx === activeChartCategories.length - 1 ? [4, 4, 0, 0] : [0, 0, 0, 0]
+                    }
+                    maxBarSize={48}
+                  />
+                ))}
+              </BarChart>
+            </ResponsiveContainer>
           </div>
         )}
       </div>
@@ -811,15 +487,13 @@ export function AccountsView({
       <div className="bg-white border border-slate-200/85 rounded-2xl overflow-hidden">
         <div className="px-4 sm:px-5 py-4 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
           <div>
-            <h2 className="text-base font-semibold tracking-tight text-slate-900">
-              {t('flockPnLTitle')}
-            </h2>
+            <h2 className="text-base font-semibold text-slate-900">{t('flockPnLTitle')}</h2>
             <p className="text-xs text-slate-500 mt-0.5">{t('flockPnLSubtitle')}</p>
           </div>
           <button
             type="button"
             onClick={() => openExpenseForFlock(data.flocks[0]?.id)}
-            className="min-h-[36px] self-start sm:self-auto text-xs font-semibold text-emerald-700 hover:text-emerald-800 inline-flex items-center gap-1 whitespace-nowrap"
+            className="min-h-[36px] px-2.5 -ml-2 sm:ml-0 self-start sm:self-auto text-xs font-medium text-emerald-700 hover:bg-[#EAF0EC]/70 rounded-lg inline-flex items-center gap-1 whitespace-nowrap transition-colors"
           >
             <Plus className="w-3.5 h-3.5" />
             {t('addExpenseBtn')}
@@ -827,10 +501,7 @@ export function AccountsView({
         </div>
 
         {flockPnL.length === 0 ? (
-          <div className="p-8 text-center space-y-2">
-            <HairlineEmptyStateSketch variant="ledger" className="w-20 h-16" />
-            <p className="text-sm text-slate-500">{t('noDataYet')}</p>
-          </div>
+          <div className="p-8 text-center text-sm text-slate-500">{t('noDataYet')}</div>
         ) : (
           <>
             {/* Desktop Table */}
@@ -897,7 +568,7 @@ export function AccountsView({
                           <button
                             type="button"
                             onClick={() => openExpenseForFlock(row.flock.id)}
-                            className="px-2.5 py-1.5 text-xs font-medium text-emerald-800 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 rounded-md whitespace-nowrap"
+                            className="px-2.5 py-1.5 text-xs font-medium text-emerald-900 bg-[#EAF0EC] hover:bg-emerald-100/80 rounded-lg whitespace-nowrap transition-colors"
                           >
                             + {t('expenseLabel')}
                           </button>
@@ -965,7 +636,7 @@ export function AccountsView({
                     <button
                       type="button"
                       onClick={() => openExpenseForFlock(row.flock.id)}
-                      className="w-full min-h-[44px] sm:min-h-[40px] px-3 py-2 text-xs font-semibold text-emerald-950 bg-[#EAF0EC] hover:bg-emerald-100 rounded-xl inline-flex items-center justify-center gap-1 transition-colors"
+                      className="w-full min-h-[44px] sm:min-h-[40px] px-3 py-2 text-xs font-medium text-emerald-900 bg-[#EAF0EC] hover:bg-emerald-100/80 rounded-xl inline-flex items-center justify-center gap-1 transition-colors"
                     >
                       <Plus className="w-3.5 h-3.5 text-emerald-700" />
                       {t('addExpenseBtn')} ({row.flock.name})
@@ -981,16 +652,11 @@ export function AccountsView({
       {/* Expenses Ledger */}
       <div className="bg-white border border-slate-200/85 rounded-2xl overflow-hidden">
         <div className="px-4 sm:px-5 py-4 border-b border-slate-100 flex items-center justify-between">
-          <h2 className="text-base font-semibold tracking-tight text-slate-900">
-            {t('expenseLabel')}
-          </h2>
+          <h2 className="text-base font-semibold text-slate-900">{t('expenseLabel')}</h2>
         </div>
 
         {data.expenses.length === 0 ? (
-          <div className="p-8 text-center space-y-2">
-            <HairlineEmptyStateSketch variant="ledger" className="w-20 h-16" />
-            <p className="text-sm text-slate-500">{t('noDataYet')}</p>
-          </div>
+          <div className="p-8 text-center text-sm text-slate-500">{t('noDataYet')}</div>
         ) : (
           <>
             <div className="hidden md:block overflow-x-auto">
@@ -1106,7 +772,7 @@ export function AccountsView({
       {/* Data Backup & Restore Card */}
       <div className="bg-white border border-slate-200/85 rounded-2xl p-4 sm:p-5 flex flex-col xl:flex-row xl:items-center justify-between gap-4">
         <div className="space-y-1 max-w-2xl min-w-0">
-          <h3 className="text-sm font-semibold tracking-tight text-slate-900">{t('supabaseTipTitle')}</h3>
+          <h3 className="text-sm font-semibold text-slate-900">{t('supabaseTipTitle')}</h3>
           <p className="text-xs text-slate-600 leading-relaxed">{t('supabaseTipBody')}</p>
           {restoreError && <p className="text-xs font-medium text-red-600 pt-1">{restoreError}</p>}
         </div>
@@ -1121,7 +787,7 @@ export function AccountsView({
           <button
             type="button"
             onClick={() => void onExportBackup()}
-            className="w-full sm:w-auto min-h-[44px] sm:min-h-[40px] px-3.5 py-2 text-xs font-medium text-slate-800 bg-slate-100 hover:bg-slate-200/80 rounded-xl inline-flex items-center justify-center gap-1.5 text-center leading-snug sm:whitespace-nowrap transition-colors"
+            className="w-full sm:w-auto min-h-[44px] sm:min-h-[40px] px-3.5 py-2 text-xs font-medium text-slate-700 bg-slate-100/90 hover:bg-slate-200/80 rounded-xl inline-flex items-center justify-center gap-1.5 text-center leading-snug sm:whitespace-nowrap transition-colors"
           >
             <Download className="w-4 h-4 shrink-0" />
             <span>{t('exportBackup')}</span>
@@ -1132,15 +798,15 @@ export function AccountsView({
               setRestoreError('');
               fileInputRef.current?.click();
             }}
-            className="w-full sm:w-auto min-h-[44px] sm:min-h-[40px] px-3.5 py-2 text-xs font-semibold text-emerald-950 bg-[#EAF0EC] hover:bg-emerald-100 rounded-xl inline-flex items-center justify-center gap-1.5 text-center leading-snug sm:whitespace-nowrap transition-colors"
+            className="w-full sm:w-auto min-h-[44px] sm:min-h-[40px] px-3.5 py-2 text-xs font-medium text-emerald-900 bg-[#EAF0EC] hover:bg-emerald-100/80 rounded-xl inline-flex items-center justify-center gap-1.5 text-center leading-snug sm:whitespace-nowrap transition-colors"
           >
-            <Upload className="w-4 h-4 text-emerald-700 shrink-0" />
+            <Upload className="w-4 h-4 shrink-0 text-emerald-700" />
             <span>{t('restoreBackup')}</span>
           </button>
           <button
             type="button"
             onClick={() => setConfirmingReset(true)}
-            className="w-full sm:w-auto min-h-[44px] sm:min-h-[40px] px-3.5 py-2 text-xs font-medium text-red-700 bg-red-50 hover:bg-red-100 rounded-xl inline-flex items-center justify-center gap-1.5 text-center leading-snug sm:whitespace-nowrap transition-colors"
+            className="w-full sm:w-auto min-h-[44px] sm:min-h-[40px] px-3.5 py-2 text-xs font-medium text-red-700 bg-red-50/90 hover:bg-red-100/80 rounded-xl inline-flex items-center justify-center gap-1.5 text-center leading-snug sm:whitespace-nowrap transition-colors"
           >
             <RotateCcw className="w-4 h-4 shrink-0" />
             <span>{t('resetAllData')}</span>

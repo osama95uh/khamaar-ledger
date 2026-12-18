@@ -3,7 +3,6 @@ import { Banknote, Phone, Plus, Search, Trash2 } from 'lucide-react';
 import type { Lang, TranslationKey } from '../i18n/translations.ts';
 import { formatDateShort, formatTaka, todayISO } from '../lib/farmCalculations.ts';
 import type { ChickSale, FarmStateSnapshot, SaleItemType } from '../types/farm.ts';
-import { HairlineEmptyStateSketch } from './HairlineArtwork.tsx';
 import { Modal } from './Modal.tsx';
 
 interface SalesViewProps {
@@ -167,43 +166,41 @@ export function SalesView({
   }
 
   return (
-    <div className="space-y-5 sm:space-y-6">
+    <div className="space-y-6">
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
-          <h1 className="text-xl sm:text-2xl font-semibold tracking-tight text-slate-900">
-            {t('salesHeading')}
-          </h1>
+          <h1 className="text-xl sm:text-2xl font-semibold text-slate-900">{t('salesHeading')}</h1>
           <p className="text-sm text-slate-600 mt-0.5">{t('salesSubtitle')}</p>
         </div>
         <button
           type="button"
           onClick={() => onOpenCreateChange(true)}
-          className="min-h-[44px] px-4 py-2 text-sm font-semibold text-white bg-emerald-700 hover:bg-emerald-800 rounded-xl transition-colors inline-flex items-center justify-center gap-2 whitespace-nowrap shrink-0"
+          className="min-h-[44px] px-4 py-2 text-sm font-medium text-white bg-emerald-700 hover:bg-emerald-800 rounded-xl transition-colors inline-flex items-center justify-center gap-2 whitespace-nowrap shrink-0 shadow-xs"
         >
           <Plus className="w-4 h-4" />
           {t('newSaleBtn')}
         </button>
       </div>
 
-      {/* Astryx Hairline-Divided 3-Column Financial Matrix */}
+      {/* Unified 3-Column Hairline Financial Summary */}
       <div className="bg-white border border-slate-200/85 rounded-2xl overflow-hidden grid grid-cols-2 sm:grid-cols-3">
-        <div className="p-3.5 sm:p-5 border-b border-r sm:border-b-0 border-slate-100">
+        <div className="p-4 sm:p-5 border-r border-slate-100">
           <div className="text-xs font-medium text-slate-500 leading-snug">{t('totalRevenue')}</div>
-          <div className="mt-1 sm:mt-1.5 font-mono tabular-nums text-lg sm:text-2xl font-semibold tracking-tight text-slate-900">
+          <div className="mt-1 sm:mt-1.5 font-mono tabular-nums text-xl sm:text-2xl font-semibold text-slate-900">
             {formatTaka(totalSalesAmt)}
           </div>
         </div>
-        <div className="p-3.5 sm:p-5 border-b sm:border-b-0 sm:border-r border-slate-100">
+        <div className="p-4 sm:p-5 sm:border-r border-slate-100">
           <div className="text-xs font-medium text-slate-500 leading-snug">{t('cashCollected')}</div>
-          <div className="mt-1 sm:mt-1.5 font-mono tabular-nums text-lg sm:text-2xl font-semibold tracking-tight text-emerald-700">
+          <div className="mt-1 sm:mt-1.5 font-mono tabular-nums text-xl sm:text-2xl font-semibold text-emerald-700">
             {formatTaka(totalCollectedAmt)}
           </div>
         </div>
-        <div className="col-span-2 sm:col-span-1 p-3.5 sm:p-5">
+        <div className="col-span-2 sm:col-span-1 p-4 sm:p-5 border-t sm:border-t-0 border-slate-100">
           <div className="text-xs font-medium text-slate-500 leading-snug">{t('kpiBuyerDues')}</div>
           <div
-            className={`mt-1 sm:mt-1.5 font-mono tabular-nums text-lg sm:text-2xl font-semibold tracking-tight ${
+            className={`mt-1 sm:mt-1.5 font-mono tabular-nums text-xl sm:text-2xl font-semibold ${
               totalDueAmt > 0 ? 'text-red-600' : 'text-slate-900'
             }`}
           >
@@ -226,9 +223,9 @@ export function SalesView({
               key={key}
               type="button"
               onClick={() => setStatusFilter(key)}
-              className={`min-h-[40px] sm:min-h-[34px] flex-1 sm:flex-initial px-3 py-1.5 text-xs font-medium rounded-lg transition-all whitespace-nowrap shrink-0 inline-flex items-center justify-center ${
+              className={`min-h-[40px] sm:min-h-[34px] flex-1 sm:flex-initial px-3.5 py-1.5 text-xs font-medium rounded-lg transition-colors whitespace-nowrap shrink-0 inline-flex items-center justify-center ${
                 statusFilter === key
-                  ? 'bg-white text-slate-900 shadow-2xs font-semibold'
+                  ? 'bg-white text-slate-900 shadow-xs'
                   : 'text-slate-600 hover:text-slate-900'
               }`}
             >
@@ -244,7 +241,7 @@ export function SalesView({
             placeholder={t('searchPlaceholder')}
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            className="w-full h-11 sm:h-10 pl-9 pr-3 bg-white border border-slate-200/85 rounded-xl text-base sm:text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600"
+            className="w-full h-11 sm:h-10 pl-9 pr-3 bg-white border border-slate-300 rounded-xl text-base sm:text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600"
           />
         </div>
       </div>
@@ -252,10 +249,7 @@ export function SalesView({
       {/* Sales & Buyer Due Ledger */}
       <div className="bg-white border border-slate-200/85 rounded-2xl overflow-hidden">
         {filteredSales.length === 0 ? (
-          <div className="p-8 text-center space-y-2">
-            <HairlineEmptyStateSketch variant="ledger" className="w-20 h-16" />
-            <p className="text-sm text-slate-500">{t('noDataYet')}</p>
-          </div>
+          <div className="p-8 text-center text-sm text-slate-500">{t('noDataYet')}</div>
         ) : (
           <>
             {/* Desktop Table */}
@@ -318,7 +312,7 @@ export function SalesView({
                               <button
                                 type="button"
                                 onClick={() => openCollectModal(sale)}
-                                className="px-2.5 py-1.5 text-xs font-medium text-emerald-800 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 rounded-md whitespace-nowrap"
+                                className="px-2.5 py-1.5 text-xs font-medium text-emerald-900 bg-[#EAF0EC] hover:bg-emerald-100/80 rounded-lg whitespace-nowrap transition-colors"
                               >
                                 {t('collectPayment')}
                               </button>
@@ -406,7 +400,7 @@ export function SalesView({
                       <button
                         type="button"
                         onClick={() => openCollectModal(sale)}
-                        className="w-full min-h-[44px] px-3 py-2 text-xs font-semibold text-emerald-950 bg-[#EAF0EC] active:bg-emerald-100 rounded-xl inline-flex items-center justify-center gap-1.5 transition-colors"
+                        className="w-full min-h-[44px] px-3 py-2 text-xs font-semibold text-emerald-900 bg-[#EAF0EC] active:bg-emerald-100 rounded-xl inline-flex items-center justify-center gap-1.5 transition-colors"
                       >
                         <Banknote className="w-4 h-4 text-emerald-700" />
                         {t('collectPayment')}
